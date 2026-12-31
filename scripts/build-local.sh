@@ -91,7 +91,7 @@ packages = [
     "python3-pil", "iso-codes", "tzdata", "mtpaint", "ristretto",
     "xfce4-screenshooter", "galculator", "orage", "mousepad",
     "pocketsphinx", "pocketsphinx-en-us", "alsa-utils", "sox",
-    "libsox-fmt-all", "espeak-ng",
+    "libsox-fmt-all", "espeak-ng", "brightnessctl", "xdotool", "rofi",
 ]
 match = re.search(r"(?m)^packages\s*=\s*\[", text)
 if not match:
@@ -114,6 +114,9 @@ sh -n "$ROOT/overlay/etc/boot2deb/first-boot.d/30-aither-desktop"
 test -f "$ROOT/overlay/etc/lightdm/lightdm.conf.d/50-aither-autologin.conf" || fail "LightDM automatic-login configuration is missing."
 test -f "$ROOT/overlay/etc/xdg/autostart/aither-home.desktop" || fail "Aither Home autostart entry is missing."
 test -f "$ROOT/overlay/etc/xdg/autostart/aither-voice.desktop" || fail "Aither Voice autostart entry is missing."
+test -f "$ROOT/overlay/etc/xdg/autostart/aither-keyboard.desktop" || fail "Aither keyboard autostart entry is missing."
+test -f "$ROOT/overlay/usr/local/bin/aither-keyboard-setup" || fail "Aither keyboard shortcut setup is missing."
+sh -n "$ROOT/overlay/usr/local/bin/aither-keyboard-setup"
 
 log "Compiling boot2deb (first run can take several minutes)"
 cargo install --locked --path "$BOOT2DEB_DIR/crates/cli" --root "$TOOL_ROOT" --force
