@@ -1,8 +1,6 @@
 name: Build Aither OS
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -30,7 +28,15 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
 
       - name: Build using the shared local/CI script
-        run: bash scripts/build-local.sh
+        env:
+          AITHER_OS_PASSWORD: ${{ secrets.AITHER_OS_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${AITHER_OS_PASSWORD:-}" ]; then
+            echo "ERROR: Configure the AITHER_OS_PASSWORD repository secret before running this workflow."
+            exit 1
+          fi
+          bash scripts/build-local.sh
 
       - name: Upload image and build verification files
         uses: actions/upload-artifact@v4
