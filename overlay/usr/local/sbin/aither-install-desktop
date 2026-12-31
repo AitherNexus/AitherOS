@@ -25,14 +25,14 @@ apt-get install -y --no-install-recommends \
   firefox-esr \
   fonts-inter fonts-noto-core papirus-icon-theme \
   desktop-base policykit-1 policykit-1-gnome \
-  python3-tk iso-codes tzdata adwaita-icon-theme
+  python3-tk python3-qrcode python3-pil iso-codes tzdata adwaita-icon-theme \\\n  mtpaint ristretto xfce4-screenshooter galculator orage mousepad
 
 install -d -m 0755 /usr/share/backgrounds/aither
 install -d -m 0755 /usr/local/share/aither
 install -d -m 0755 /etc/xdg/autostart /usr/share/applications
 
 # Ensure overlay utilities are executable after image assembly.
-chmod 0755 /usr/local/bin/aither-settings /usr/local/sbin/aither-create-guest /usr/local/sbin/aither-create-account /usr/local/sbin/aither-apply-region 2>/dev/null || true
+chmod 0755 /usr/local/bin/aither-settings /usr/local/bin/aither-home /usr/local/bin/aither-notes /usr/local/bin/aither-clock /usr/local/bin/aither-ai /usr/local/bin/aither-device-pair /usr/local/bin/aither-start-home /usr/local/sbin/aither-create-guest /usr/local/sbin/aither-create-account /usr/local/sbin/aither-apply-region 2>/dev/null || true
 
 # Create a restricted guest profile (no administrator rights).
 /usr/local/sbin/aither-create-guest
