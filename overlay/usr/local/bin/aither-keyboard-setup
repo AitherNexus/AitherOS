@@ -1,0 +1,47 @@
+#!/bin/sh
+# Configure ASUS Chromebook top-row keys and familiar XFCE shortcuts.
+set -eu
+
+CHANNEL="xfce4-keyboard-shortcuts"
+
+bind_key() {
+    key="$1"
+    action="$2"
+    xfconf-query --channel "$CHANNEL" --property "/commands/custom/$key" \
+        --create --type string --set "$action" >/dev/null 2>&1 || {
+        printf '[Aither keyboard] Could not bind %s\n' "$key" >&2
+    }
+}
+
+# Chromebook top row: browser navigation and display controls.
+bind_key "XF86Back" "xdotool key --clearmodifiers alt+Left"
+bind_key "XF86Forward" "xdotool key --clearmodifiers alt+Right"
+bind_key "XF86Refresh" "xdotool key --clearmodifiers ctrl+r"
+bind_key "XF86FullScreen" "xdotool key --clearmodifiers F11"
+
+# The Chromebook overview key is exposed as one of these keysyms on
+# different kernel/XKB combinations. Binding aliases is harmless.
+bind_key "XF86LaunchA" "rofi -show window"
+bind_key "XF86Scale" "rofi -show window"
+bind_key "XF86Tools" "rofi -show window"
+
+# Brightness, sound, and the power menu.
+bind_key "XF86MonBrightnessDown" "brightnessctl set 5%-"
+bind_key "XF86MonBrightnessUp" "brightnessctl set 5%+"
+bind_key "XF86AudioMute" "sh -c 'pactl set-sink-mute @DEFAULT_SINK@ toggle 2>/dev/null || amixer -q sset Master toggle'"
+bind_key "XF86AudioLowerVolume" "sh -c 'pactl set-sink-volume @DEFAULT_SINK@ -5% 2>/dev/null || amixer -q sset Master 5%-'"
+bind_key "XF86AudioRaiseVolume" "sh -c 'pactl set-sink-volume @DEFAULT_SINK@ +5% 2>/dev/null || amixer -q sset Master 5%+'"
+bind_key "XF86PowerOff" "xfce4-session-logout --halt"
+
+# Familiar desktop shortcuts. XFCE keeps its standard Alt+Tab and Alt+F4
+# behavior; these add common launcher, file, terminal, and lock shortcuts.
+bind_key "<Primary><Alt>t" "xfce4-terminal"
+bind_key "<Super>e" "thunar"
+bind_key "<Super>r" "xfce4-appfinder --collapsed"
+bind_key "<Super>d" "xfdesktop --show-desktop"
+bind_key "<Super>l" "xflock4"
+bind_key "<Super>space" "/usr/local/bin/aither-home"
+bind_key "<Primary><Alt>Delete" "xfce4-taskmanager"
+bind_key "<Alt>F2" "xfce4-appfinder --collapsed"
+
+printf '[Aither keyboard] Chromebook controls and desktop shortcuts configured.\n'
