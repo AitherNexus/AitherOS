@@ -25,7 +25,7 @@ sudo nmtui
 sudo bash /usr/local/sbin/aither-install-desktop
 ```
 
-The desktop installer adds XFCE, LightDM, Thunar, a terminal, Firefox, fonts, and the Aither first-run setup. The selected country and time zone are saved locally in /etc/aither/region.conf, and the system time zone is applied.
+The desktop installer adds XFCE, LightDM, Thunar, Firefox ESR (shown in the app menu as **Aither Browser**), Aither Settings, fonts, and the Aither first-run setup. Aither Settings provides light and dark appearance choices; light is the intended default. The installer also creates a restricted local `guest` profile without administrator privileges. The guest profile is created but passwordless guest-session switching on the LightDM login screen is not yet wired up. The selected country and time zone are saved locally in /etc/aither/region.conf, and the system time zone is applied.
 
 ## Safety
 
