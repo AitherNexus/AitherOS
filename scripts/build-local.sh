@@ -116,6 +116,7 @@ test -f "$ROOT/overlay/etc/xdg/autostart/aither-home.desktop" || fail "Aither Ho
 test -f "$ROOT/overlay/etc/xdg/autostart/aither-voice.desktop" || fail "Aither Voice autostart entry is missing."
 test -f "$ROOT/overlay/etc/xdg/autostart/aither-keyboard.desktop" || fail "Aither keyboard autostart entry is missing."
 test -f "$ROOT/overlay/usr/local/bin/aither-keyboard-setup" || fail "Aither keyboard shortcut setup is missing."
+test -f "$ROOT/overlay/etc/systemd/logind.conf.d/50-aither-power-key.conf" || fail "Aither power-key configuration is missing."
 sh -n "$ROOT/overlay/usr/local/bin/aither-keyboard-setup"
 
 log "Compiling boot2deb (first run can take several minutes)"
