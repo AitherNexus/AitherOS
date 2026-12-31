@@ -6,11 +6,18 @@ from tkinter import ttk, messagebox
 
 BG="#f7f5ff"; FG="#211a35"; PURPLE="#7654d6"
 def current():
+    config=__import__("pathlib").Path.home()/".config/aither/theme"
+    if config.exists():
+        value=config.read_text(encoding="utf-8").strip()
+        if value in ("light","dark"): return value
     try:
         value=subprocess.check_output(["xfconf-query","-c","xsettings","-p","/Net/ThemeName"],text=True).strip()
         return "dark" if "dark" in value.lower() else "light"
     except Exception: return "light"
 def apply(mode):
+    config=__import__("pathlib").Path.home()/".config/aither/theme"
+    config.parent.mkdir(parents=True,exist_ok=True)
+    config.write_text(mode+"\\n",encoding="utf-8")
     theme="Adwaita-dark" if mode=="dark" else "Adwaita"
     icon="Papirus-Dark" if mode=="dark" else "Papirus"
     commands=[
