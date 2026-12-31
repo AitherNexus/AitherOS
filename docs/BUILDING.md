@@ -40,6 +40,7 @@ Run the `press` command from the boot2deb checkout, and adjust the overlay path 
 4. Connect to Wi-Fi with `sudo nmtui`.
 5. Install the desktop with `sudo bash /usr/local/sbin/aither-install-desktop`.
 6. Reboot with `sudo reboot`.
+7. At the first XFCE login, use the Aither welcome screen to choose a country and time zone from searchable dropdowns. Press **Continue** to save the choices and enter the desktop. The welcome screen is not shown again for that user.
 
 The desktop installer needs an internet connection to download Debian packages.
 
