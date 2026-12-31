@@ -1,57 +1,75 @@
-# Building Aither OS for the C201PA
+# Build Aither OS locally (no CI pipeline)
 
-## Build host
+You can build the C201PA image on your own computer. This does not use GitHub Actions or GitLab CI, and does not require a GitHub/GitLab account. You do need an internet connection to download the source and Debian build dependencies.
 
-Use a Linux x86_64 or arm64 machine. The image is for the Chromebook's 32-bit ARMv7 processor (Debian armhf), not for Intel/AMD PCs.
+## Windows 10/11
 
-The image foundation is the upstream `asus-c201/forky` recipe from [boot2deb](https://github.com/gregordinary/boot2deb). The C201 uses ChromeOS Depthcharge firmware and needs a board-specific signed-kernel image; do not substitute a generic Debian ARM image.
+1. Install WSL2 and Ubuntu. Open **PowerShell as Administrator** and run:
 
-## Local build
+   ```powershell
+   wsl --install -d Ubuntu
+   ```
 
-Install Rust 1.95 or newer and a C toolchain, then:
+2. Restart Windows if prompted, launch Ubuntu, and finish its first-time username/password setup.
+3. In Ubuntu, install the build prerequisites:
 
-```sh
-git clone https://github.com/gregordinary/boot2deb.git
-cd boot2deb
-sudo apt install build-essential git qemu-user-static
-cargo install --locked --path crates/cli
-boot2deb doctor asus-c201/forky
-boot2deb build asus-c201/forky
+   ```bash
+   sudo apt update
+   sudo apt install -y build-essential git qemu-user-static xz-utils curl ca-certificates pkg-config libssl-dev python3
+   ```
+
+4. Install Rust using the official installer:
+
+   ```bash
+   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+   source "$HOME/.cargo/env"
+   rustup update stable
+   ```
+
+5. Get the Aither OS source in WSL. Either clone it there, or use the Windows checkout through `/mnt/c`. For example:
+
+   ```bash
+   git clone https://github.com/AitherNexus/AitherOS.git
+   cd AitherOS
+   ```
+
+6. Run the local builder:
+
+   ```bash
+   bash scripts/build-local.sh
+   ```
+
+   Alternatively, if your source is in a Windows folder, open PowerShell in that repository and run:
+
+   ```powershell
+   .\scripts\build-local.ps1
+   ```
+
+## Linux
+
+Install the same Debian/Ubuntu packages and Rust stable, clone the repository, then run:
+
+```bash
+bash scripts/build-local.sh
 ```
 
-Follow any additional host-package instructions printed by `boot2deb doctor`.
+## Output
 
-From the AitherOS checkout, press the built image with the project overlay:
+The builder validates shell and Python files in the overlay, compiles boot2deb locally, runs its C201PA host check, builds the Debian ARM image, applies the Aither overlay, compresses the image, and writes a SHA-256 checksum.
 
-```sh
-mkdir -p dist
-boot2deb press asus-c201/forky "$PWD/dist/aither-os-c201.img" \
-  --copy-tree "$PWD/overlay" --embed-image
-xz -T0 -6 dist/aither-os-c201.img
-```
+- `dist/aither-os-c201.img.xz` — image to flash to USB.
+- `dist/aither-os-c201.img.xz.sha256` — checksum file.
+- `dist/build-info.txt` — build details.
 
-Run the `press` command from the boot2deb checkout, and adjust the overlay path if your checkouts are in different directories.
+The first build can take a long time and needs several gigabytes of free disk space. Keep the computer plugged in. The builder keeps downloaded build files in `.build/` so later builds can reuse them.
 
-## First boot
+## Flashing
 
-1. Flash the image to removable USB media with a disk-imaging tool.
-2. Boot the Chromebook from USB using its built-in keyboard and the firmware's USB-boot flow.
-3. Log in to the Debian console.
-4. Connect to Wi-Fi with `sudo nmtui`.
-5. Install the desktop with `sudo bash /usr/local/sbin/aither-install-desktop`.
-6. Reboot with `sudo reboot`.
-7. At the first XFCE login, use the Aither welcome screen to choose a country and time zone from searchable dropdowns. Press **Continue** to save the choices and enter the desktop. The welcome screen is not shown again for that user.
+Install balenaEtcher on Windows or Linux, choose `dist/aither-os-c201.img.xz`, select the correct USB drive, and flash it. Flashing erases the selected USB drive. Do not drag the image file onto the USB in File Explorer.
 
-The desktop installer needs an internet connection to download Debian packages.
+## Important limitations
 
-## GitHub Actions
-
-The `Build Aither OS` workflow is manually triggered. It builds the upstream boot2deb tool, runs its host preflight, builds the C201 image, adds the Aither overlay, and uploads a compressed image artifact. A green workflow means the image was assembled; it does not prove that it boots on a physical C201PA.
-
-## Important cautions
-
-- Enabling ChromeOS Developer Mode performs a factory reset and erases local data.
-- USB imaging erases the selected USB drive. Confirm the device carefully.
-- Keep ChromeOS on internal storage while testing USB boot.
-- Do not run `boot2deb-install-to` or write to `/dev/mmcblk0` during initial testing.
-- The upstream recipe's validation history is hardware- and firmware-specific. Original ChromeOS-firmware boot still needs physical confirmation.
+- This creates an image for the ASUS Chromebook C201PA (RK3288 / ARMv7), not a normal Intel/AMD PC.
+- A successful build does not prove the image boots on your Chromebook. USB boot and original ChromeOS-firmware compatibility still need physical testing.
+- Do not install to the Chromebook's internal eMMC during initial testing.
+- This local builder still downloads the upstream boot2deb source from GitHub. It does not use GitHub Actions, GitLab CI, or either service's pipeline runner.
