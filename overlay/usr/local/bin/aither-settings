@@ -1,47 +1,47 @@
 #!/usr/bin/env python3
-"""Aither OS appearance settings."""
-import subprocess
-import tkinter as tk
-from tkinter import ttk, messagebox
-
-BG="#f7f5ff"; FG="#211a35"; PURPLE="#7654d6"
+"""Aither OS settings center."""
+import pathlib,subprocess,tkinter as tk
+from tkinter import messagebox
+BG="#f7f5ff";FG="#211a35";PURPLE="#7654d6";CARD="white"
 def current():
-    config=__import__("pathlib").Path.home()/".config/aither/theme"
-    if config.exists():
-        value=config.read_text(encoding="utf-8").strip()
-        if value in ("light","dark"): return value
-    try:
-        value=subprocess.check_output(["xfconf-query","-c","xsettings","-p","/Net/ThemeName"],text=True).strip()
-        return "dark" if "dark" in value.lower() else "light"
-    except Exception: return "light"
+ config=pathlib.Path.home()/".config/aither/theme"
+ if config.exists():
+  value=config.read_text(encoding="utf-8").strip()
+  if value in ("light","dark"):return value
+ try:return "dark" if "dark" in subprocess.check_output(["xfconf-query","-c","xsettings","-p","/Net/ThemeName"],text=True).lower() else "light"
+ except Exception:return "light"
 def apply(mode):
-    config=__import__("pathlib").Path.home()/".config/aither/theme"
-    config.parent.mkdir(parents=True,exist_ok=True)
-    config.write_text(mode+"\n",encoding="utf-8")
-    theme="Adwaita-dark" if mode=="dark" else "Adwaita"
-    icon="Papirus-Dark" if mode=="dark" else "Papirus"
-    commands=[
-      ["xfconf-query","-c","xsettings","-p","/Net/ThemeName","-s",theme],
-      ["xfconf-query","-c","xsettings","-p","/Net/IconThemeName","-s",icon],
-      ["xfconf-query","-c","xfwm4","-p","/general/theme","-s",theme],
-    ]
-    for cmd in commands:
-        try: subprocess.run(cmd,check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-        except subprocess.CalledProcessError:
-            prop=cmd[4]
-            subprocess.run(["xfconf-query","-c",cmd[2],"-p",prop,"--create","--type","string","--set",cmd[-1]],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+ config=pathlib.Path.home()/".config/aither/theme";config.parent.mkdir(parents=True,exist_ok=True);config.write_text(mode+"\n",encoding="utf-8")
+ theme="Adwaita-dark" if mode=="dark" else "Adwaita";icon="Papirus-Dark" if mode=="dark" else "Papirus"
+ for channel,prop,value in [("xsettings","/Net/ThemeName",theme),("xsettings","/Net/IconThemeName",icon),("xfwm4","/general/theme",theme)]:
+  try:subprocess.run(["xfconf-query","-c",channel,"-p",prop,"-s",value],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+  except subprocess.CalledProcessError:subprocess.run(["xfconf-query","-c",channel,"-p",prop,"--create","--type","string","--set",value],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+def open_tool(command):
+ try:subprocess.Popen(command)
+ except FileNotFoundError:messagebox.showerror("Aither Settings","This setting tool is not installed yet.")
 def main():
-    root=tk.Tk(); root.title("Aither Settings"); root.geometry("520x390"); root.configure(bg=BG)
-    tk.Label(root,text="Aither Settings",font=("Inter",24,"bold"),bg=BG,fg=FG).pack(anchor="w",padx=32,pady=(28,4))
-    tk.Label(root,text="Personalize the way Aither OS looks.",font=("Inter",11),bg=BG,fg="#665e78").pack(anchor="w",padx=32,pady=(0,24))
-    card=tk.Frame(root,bg="white",highlightthickness=1,highlightbackground="#e7e1f2"); card.pack(fill="x",padx=28,pady=8)
-    tk.Label(card,text="Appearance",font=("Inter",15,"bold"),bg="white",fg=FG).pack(anchor="w",padx=18,pady=(16,3))
-    tk.Label(card,text="Choose a theme. Aither starts in light mode.",font=("Inter",10),bg="white",fg="#665e78").pack(anchor="w",padx=18)
-    choice=tk.StringVar(value=current())
-    row=tk.Frame(card,bg="white"); row.pack(fill="x",padx=18,pady=16)
-    for label,value in [("Light mode","light"),("Dark mode","dark")]:
-        tk.Radiobutton(row,text=label,value=value,variable=choice,bg="white",fg=FG,activebackground="white",selectcolor="#eee8ff",font=("Inter",11),command=lambda:apply(choice.get())).pack(side="left",padx=(0,22))
-    tk.Label(root,text="Browser",font=("Inter",14,"bold"),bg=BG,fg=FG).pack(anchor="w",padx=32,pady=(22,3))
-    tk.Button(root,text="Open Aither Browser",command=lambda:subprocess.Popen(["firefox-esr"]),bg=PURPLE,fg="white",relief="flat",font=("Inter",11,"bold"),padx=16,pady=9).pack(anchor="w",padx=32,pady=8)
-    root.mainloop()
-if __name__=="__main__": main()
+ root=tk.Tk();root.title("Aither Settings");root.geometry("650x620");root.minsize(560,520);root.configure(bg=BG)
+ shell=tk.Frame(root,bg=BG,padx=30,pady=24);shell.pack(fill="both",expand=True)
+ tk.Label(shell,text="Aither Settings",font=("Inter",25,"bold"),bg=BG,fg=FG).pack(anchor="w")
+ tk.Label(shell,text="Make Aither OS work the way you like.",font=("Inter",11),bg=BG,fg="#716981").pack(anchor="w",pady=(3,18))
+ def card(title,desc):
+  box=tk.Frame(shell,bg=CARD,highlightthickness=1,highlightbackground="#e8e2f1");box.pack(fill="x",pady=7)
+  tk.Label(box,text=title,font=("Inter",13,"bold"),bg=CARD,fg=FG).pack(anchor="w",padx=16,pady=(13,2))
+  if desc:tk.Label(box,text=desc,font=("Inter",9),bg=CARD,fg="#716981").pack(anchor="w",padx=16)
+  return box
+ appearance=card("Appearance","Light mode is the default. Your choice is saved for future sign-ins.")
+ choice=tk.StringVar(value=current())
+ row=tk.Frame(appearance,bg=CARD);row.pack(anchor="w",padx=14,pady=12)
+ for label,value in [("Light mode","light"),("Dark mode","dark")]:
+  tk.Radiobutton(row,text=label,value=value,variable=choice,bg=CARD,fg=FG,activebackground=CARD,selectcolor="#eee8ff",font=("Inter",10),command=lambda:apply(choice.get())).pack(side="left",padx=8)
+ browser=card("Browser","Browse the web with Aither Browser.")
+ tk.Button(browser,text="Open Aither Browser",command=lambda:open_tool(["firefox-esr"]),bg=PURPLE,fg="white",relief="flat",font=("Inter",10,"bold"),padx=14,pady=8).pack(anchor="w",padx=16,pady=12)
+ system=card("System settings","Manage connected devices and desktop behavior.")
+ grid=tk.Frame(system,bg=CARD);grid.pack(fill="x",padx=12,pady=12)
+ options=[("Wi-Fi & Network",["nm-connection-editor"]),("Display",["xfce4-display-settings"]),("Keyboard",["xfce4-keyboard-settings"]),("Mouse & Touchpad",["xfce4-mouse-settings"]),("Power",["xfce4-power-manager-settings"]),("Task Manager",["xfce4-taskmanager"])]
+ for i,(label,cmd) in enumerate(options):
+  tk.Button(grid,text=label,command=lambda c=cmd:open_tool(c),bg="#f3effa",fg=FG,relief="flat",font=("Inter",9,"bold"),padx=8,pady=9).grid(row=i//2,column=i%2,sticky="ew",padx=4,pady=4)
+ grid.grid_columnconfigure(0,weight=1);grid.grid_columnconfigure(1,weight=1)
+ tk.Label(shell,text="Aither OS • Settings",font=("Inter",9),bg=BG,fg="#8a8298").pack(anchor="w",pady=(14,0))
+ root.mainloop()
+if __name__=="__main__":main()
