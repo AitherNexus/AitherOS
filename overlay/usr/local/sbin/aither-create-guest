@@ -7,5 +7,5 @@ fi
 usermod --groups users,audio,video,netdev,plugdev guest
 passwd --lock guest >/dev/null
 install -d -o guest -g guest -m 0700 /home/guest/.config
-echo "Guest profile created. It has no administrator privileges and its password is locked."
+install -d -o guest -g guest -m 0700 /home/guest/.config/aither\nprintf "complete\\n" > /home/guest/.config/aither/first-run-complete\nchown guest:guest /home/guest/.config/aither/first-run-complete\necho "Guest profile created. It has no administrator privileges and its password is locked."
 echo "A passwordless graphical guest-session flow still needs to be connected to LightDM."
