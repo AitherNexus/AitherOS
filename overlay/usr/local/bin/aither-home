@@ -3,11 +3,11 @@
 import subprocess, tkinter as tk
 BG="#f7f5ff"; FG="#211a35"; PURPLE="#7654d6"
 APPS=[
-("Files","folder","thunar"),("Browser","globe","firefox-esr"),("Notes","note","/usr/local/bin/aither-notes"),
-("Photos","image","ristretto"),("Paint","paint","mtpaint"),("Screenshots","camera","xfce4-screenshooter"),
-("Clock","clock","/usr/local/bin/aither-clock"),("Settings","settings","/usr/local/bin/aither-settings"),
-("Aither AI","spark","/usr/local/bin/aither-ai"),("Terminal","terminal","xfce4-terminal"),
-("Calculator","calc","galculator"),("Calendar","calendar","orage"),("Text Editor","text","mousepad"),
+("Files","\\uf07b","thunar"),("Browser","\\uf0ac","firefox-esr"),("Notes","\\uf249","/usr/local/bin/aither-notes"),
+("Photos","\\uf03e","ristretto"),("Paint","\\uf1fc","mtpaint"),("Screenshots","\\uf030","xfce4-screenshooter"),
+("Clock","\\uf017","/usr/local/bin/aither-clock"),("Settings","\\uf013","/usr/local/bin/aither-settings"),
+("Aither AI","\\uf0d0","/usr/local/bin/aither-ai"),("Terminal","\\uf120","xfce4-terminal"),
+("Calculator","\\uf1ec","galculator"),("Calendar","\\uf073","orage"),("Text Editor","\\uf15c","mousepad"),
 ]
 def launch(command):
  try: subprocess.Popen(command.split() if command.startswith("/") else [command])
@@ -26,7 +26,7 @@ def main():
  for i,(name,icon,command) in enumerate(APPS):
   card=tk.Frame(area,bg="white",highlightthickness=1,highlightbackground="#e8e2f1")
   card.grid(row=i//4,column=i%4,sticky="nsew",padx=6,pady=6)
-  btn=tk.Button(card,text=icon.upper(),font=("Inter",15,"bold"),fg=PURPLE,bg="#f1ecff",activebackground="#e8deff",relief="flat",width=4,height=2,command=lambda c=command:launch(c))
+  btn=tk.Button(card,text=icon.upper(),font=("FontAwesome",23),fg=PURPLE,bg="#f1ecff",activebackground="#e8deff",relief="flat",width=4,height=2,command=lambda c=command:launch(c))
   btn.pack(pady=(14,7))
   label=tk.Button(card,text=name,font=("Inter",10,"bold"),fg=FG,bg="white",activebackground="white",relief="flat",command=lambda c=command:launch(c))
   label.pack(pady=(0,12))
