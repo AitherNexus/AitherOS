@@ -1,148 +1,125 @@
 #!/usr/bin/env python3
-"""First-run country and time-zone setup for Aither OS."""
-import json
-import os
-import pathlib
-import subprocess
-import tkinter as tk
+"""Aither OS first-run region, Aither Account, and local-user setup."""
+import json, os, pathlib, re, subprocess, tkinter as tk
 from tkinter import ttk, messagebox
 
-APP = "Aither OS"
-ZONE_TAB = pathlib.Path("/usr/share/zoneinfo/zone.tab")
-ISO_JSON = pathlib.Path("/usr/share/iso-codes/json/iso_3166-1.json")
-MARKER = pathlib.Path.home() / ".config/aither/first-run-complete"
+APP="Aither OS";ZONE_TAB=pathlib.Path("/usr/share/zoneinfo/zone.tab")
+ISO_JSON=pathlib.Path("/usr/share/iso-codes/json/iso_3166-1.json")
+MARKER=pathlib.Path.home()/".config/aither/first-run-complete"
+BG="#f7f5ff";FG="#211a35";PURPLE="#7654d6"
 
 def load_regions():
-    names = {}
-    try:
-        data = json.loads(ISO_JSON.read_text(encoding="utf-8"))
-        for item in data.get("3166-1", []):
-            code = item.get("alpha_2")
-            name = item.get("name")
-            if code and name:
-                names[code] = name
-    except (OSError, ValueError, TypeError):
-        pass
-    zones = {}
-    try:
-        for line in ZONE_TAB.read_text(encoding="utf-8").splitlines():
-            if not line or line.startswith("#"):
-                continue
-            fields = line.split("\t")
-            if len(fields) >= 3:
-                zone = fields[2].strip()
-                for code in fields[0].split(","):
-                    zones.setdefault(code, []).append(zone)
-    except OSError:
-        pass
-    countries = sorted(
-        ((names.get(code, code), code) for code in zones),
-        key=lambda entry: entry[0].casefold()
-    )
-    return countries, zones
-
-def searchable_combo(parent, values, width=38):
-    combo = ttk.Combobox(parent, values=values, width=width, state="normal", font=("Inter", 13))
-    all_values = list(values)
-    def filter_values(_event=None):
-        typed = combo.get()
-        if not typed:
-            combo.configure(values=all_values)
-            return
-        matches = [v for v in all_values if typed.casefold() in v.casefold()]
-        combo.configure(values=matches or all_values)
-    combo.bind("<KeyRelease>", filter_values)
-    return combo
+ names={};zones={}
+ try:
+  data=json.loads(ISO_JSON.read_text(encoding="utf-8"))
+  for item in data.get("3166-1",[]):
+   code=item.get("alpha_2");name=item.get("name")
+   if code and name:names[code]=name
+ except (OSError,ValueError,TypeError):pass
+ try:
+  for line in ZONE_TAB.read_text(encoding="utf-8").splitlines():
+   if not line or line.startswith("#"):continue
+   fields=line.split("\t")
+   if len(fields)>=3:
+    for code in fields[0].split(","):zones.setdefault(code,[]).append(fields[2].strip())
+ except OSError:pass
+ return sorted(((names.get(c,c),c) for c in zones),key=lambda x:x[0].casefold()),zones
 
 def main():
-    if MARKER.exists():
-        return
-    countries, zones = load_regions()
-    if not countries:
-        messagebox.showerror(APP, "The country and time-zone database is missing. Please install iso-codes and tzdata, then try again.")
-        return
-
-    root = tk.Tk()
-    root.title("Welcome to Aither OS")
-    root.geometry("760x540")
-    root.minsize(620, 480)
-    root.configure(bg="#f7f5ff")
-    root.option_add("*Font", ("Inter", 12))
-
-    shell = tk.Frame(root, bg="#f7f5ff", padx=54, pady=38)
-    shell.pack(fill="both", expand=True)
-
-    tk.Label(shell, text="A", fg="#7654d6", bg="#f7f5ff",
-             font=("Inter", 42, "bold")).pack(anchor="w")
-    tk.Label(shell, text="Welcome to Aither OS", fg="#201a35", bg="#f7f5ff",
-             font=("Inter", 25, "bold")).pack(anchor="w", pady=(2, 6))
-    tk.Label(shell, text="Let's set your region before you get started.",
-             fg="#625b72", bg="#f7f5ff", font=("Inter", 12)).pack(anchor="w", pady=(0, 28))
-
-    tk.Label(shell, text="Country", fg="#302944", bg="#f7f5ff",
-             font=("Inter", 11, "bold")).pack(anchor="w")
-    country_values = [name for name, _ in countries]
-    country = searchable_combo(shell, country_values)
-    country.pack(fill="x", ipady=8, pady=(7, 20))
-
-    tk.Label(shell, text="Time zone", fg="#302944", bg="#f7f5ff",
-             font=("Inter", 11, "bold")).pack(anchor="w")
-    timezone = searchable_combo(shell, [], width=48)
-    timezone.pack(fill="x", ipady=8, pady=(7, 8))
-    tk.Label(shell, text="Start typing to search. Time zones update when you change country.",
-             fg="#756e83", bg="#f7f5ff", font=("Inter", 9)).pack(anchor="w")
-
-    country_codes = {name: code for name, code in countries}
-    def update_zones(_event=None):
-        selected = country.get()
-        code = country_codes.get(selected)
-        available = sorted(zones.get(code, [])) if code else []
-        timezone.configure(values=available)
-        if available:
-            current = os.environ.get("TZ", "")
-            timezone.set(current if current in available else available[0])
-        else:
-            timezone.set("")
-    country.bind("<<ComboboxSelected>>", update_zones)
-    country.set("United States" if "United States" in country_values else country_values[0])
-    update_zones()
-
-    status = tk.Label(shell, text="", fg="#b3261e", bg="#f7f5ff",
-                      font=("Inter", 10), wraplength=630, justify="left")
-    status.pack(anchor="w", pady=(10, 0))
-
-    def finish():
-        selected_country = country.get().strip()
-        selected_zone = timezone.get().strip()
-        code = country_codes.get(selected_country)
-        if not code:
-            status.config(text="Choose a country from the search results.")
-            return
-        if selected_zone not in zones.get(code, []):
-            status.config(text="Choose a valid time zone for the selected country.")
-            return
-        try:
-            result = subprocess.run(
-                ["pkexec", "/bin/bash", "/usr/local/sbin/aither-apply-region", code, selected_zone],
-                check=False, text=True, capture_output=True, timeout=90
-            )
-            if result.returncode != 0:
-                detail = (result.stderr or result.stdout or "Permission was not granted.").strip()
-                status.config(text="Could not save your region. " + detail[-240:])
-                return
-            MARKER.parent.mkdir(parents=True, exist_ok=True)
-            MARKER.write_text("complete\n", encoding="utf-8")
-            root.destroy()
-        except (OSError, subprocess.TimeoutExpired) as exc:
-            status.config(text=f"Could not save your settings: {exc}")
-
-    button = tk.Button(shell, text="Continue", command=finish,
-                       bg="#7654d6", fg="white", activebackground="#6342c2",
-                       activeforeground="white", relief="flat", bd=0,
-                       font=("Inter", 12, "bold"), padx=28, pady=13,
-                       cursor="hand2")
-    button.pack(anchor="e", pady=(28, 0))
-    root.mainloop()
-
-if __name__ == "__main__":
-    main()
+ if MARKER.exists():return
+ countries,zones=load_regions()
+ if not countries:messagebox.showerror(APP,"Country and time-zone data is missing. Install iso-codes and tzdata first.");return
+ root=tk.Tk();root.title("Welcome to Aither OS");root.geometry("760x650");root.minsize(620,580);root.configure(bg=BG);root.option_add("*Font",("Inter",11))
+ shell=tk.Frame(root,bg=BG,padx=48,pady=28);shell.pack(fill="both",expand=True)
+ tk.Label(shell,text="A",fg="white",bg=PURPLE,font=("Inter",23,"bold"),width=2,pady=5).pack(anchor="w")
+ heading=tk.Label(shell,text="Welcome to Aither OS",fg=FG,bg=BG,font=("Inter",24,"bold"));heading.pack(anchor="w",pady=(10,3))
+ subtitle=tk.Label(shell,text="Let's get your computer ready.",fg="#625b72",bg=BG,font=("Inter",11));subtitle.pack(anchor="w",pady=(0,18))
+ body=tk.Frame(shell,bg=BG);body.pack(fill="both",expand=True)
+ footer=tk.Frame(shell,bg=BG);footer.pack(fill="x",pady=(12,0))
+ status=tk.Label(shell,text="",fg="#a32c2c",bg=BG,font=("Inter",9),wraplength=650,justify="left");status.pack(anchor="w",pady=(7,0))
+ country_codes={name:code for name,code in countries}
+ def label(parent,text):tk.Label(parent,text=text,fg=FG,bg=BG,font=("Inter",10,"bold")).pack(anchor="w")
+ def combo(parent,values):
+  c=ttk.Combobox(parent,values=values,state="normal",font=("Inter",12))
+  all_values=list(values)
+  def filter_values(_=None):
+   typed=c.get().casefold();c.configure(values=[v for v in all_values if typed in v.casefold()] if typed else all_values)
+  c.bind("<KeyRelease>",filter_values);return c
+ region=tk.Frame(body,bg=BG)
+ account=tk.Frame(body,bg=BG)
+ def show(frame):
+  for child in body.winfo_children():child.pack_forget()
+  frame.pack(fill="both",expand=True)
+  status.config(text="")
+ def region_page():
+  heading.config(text="Set your region");subtitle.config(text="Choose your country and time zone.")
+  label(region,"Country");country=combo(region,[n for n,_ in countries]);country.pack(fill="x",ipady=7,pady=(6,16))
+  label(region,"Time zone");zone=combo(region,[]);zone.pack(fill="x",ipady=7,pady=(6,8))
+  tk.Label(region,text="You can search by typing a country or time zone.",fg="#756e83",bg=BG,font=("Inter",9)).pack(anchor="w")
+  def update(_=None):
+   code=country_codes.get(country.get());available=sorted(zones.get(code,[])) if code else []
+   zone.configure(values=available)
+   if available:zone.set(available[0])
+  country.bind("<<ComboboxSelected>>",update);country.set("United States" if "United States" in country_codes else countries[0][0]);update()
+  def continue_region():
+   code=country_codes.get(country.get());selected=zone.get().strip()
+   if not code or selected not in zones.get(code,[]):status.config(text="Choose a valid country and time zone.");return
+   try:
+    result=subprocess.run(["pkexec","/bin/bash","/usr/local/sbin/aither-apply-region",code,selected],capture_output=True,text=True,timeout=90)
+    if result.returncode:status.config(text=(result.stderr or result.stdout or "Could not save region.").strip()[-300:]);return
+   except Exception as exc:status.config(text=str(exc));return
+   account_page()
+  tk.Button(footer,text="Continue",command=continue_region,bg=PURPLE,fg="white",relief="flat",font=("Inter",11,"bold"),padx=24,pady=10).pack(side="right")
+  show(region)
+ def account_page():
+  heading.config(text="Create your account");subtitle.config(text="Connect your Aither Account, then create this computer's local sign-in.")
+  for w in account.winfo_children():w.destroy()
+  label(account,"Full name");full=tk.Entry(account,font=("Inter",12),relief="flat",bg="white",fg=FG);full.pack(fill="x",ipady=8,pady=(5,11))
+  label(account,"Username");username=tk.Entry(account,font=("Inter",12),relief="flat",bg="white",fg=FG);username.pack(fill="x",ipady=8,pady=(5,11))
+  tk.Label(account,text="Letters, numbers, underscores and hyphens. Must start with a letter.",fg="#756e83",bg=BG,font=("Inter",9)).pack(anchor="w",pady=(0,10))
+  label(account,"Local sign-in method")
+  method=tk.StringVar(value="pin")
+  choice=tk.Frame(account,bg=BG);choice.pack(anchor="w",pady=4)
+  tk.Radiobutton(choice,text="PIN (6–12 digits)",variable=method,value="pin",bg=BG,fg=FG,selectcolor="#eee8ff").pack(side="left",padx=(0,16))
+  tk.Radiobutton(choice,text="Password",variable=method,value="password",bg=BG,fg=FG,selectcolor="#eee8ff").pack(side="left")
+  label(account,"PIN or password");credential=tk.Entry(account,show="●",font=("Inter",12),relief="flat",bg="white",fg=FG);credential.pack(fill="x",ipady=8,pady=(5,10))
+  label(account,"Confirm PIN or password");confirm=tk.Entry(account,show="●",font=("Inter",12),relief="flat",bg="white",fg=FG);confirm.pack(fill="x",ipady=8,pady=(5,10))
+  identity={"user":None}
+  connect=tk.Button(account,text="Connect Aither Account with QR",bg="#eee8ff",fg=PURPLE,relief="flat",font=("Inter",10,"bold"),padx=15,pady=9)
+  connect.pack(anchor="w",pady=(4,7))
+  connected=tk.Label(account,text="Not connected",bg=BG,fg="#8a8298",font=("Inter",9));connected.pack(anchor="w")
+  def do_connect():
+   connect.config(state="disabled");status.config(text="Opening secure QR sign-in…")
+   try:
+    result=subprocess.run(["/usr/bin/python3","/usr/local/bin/aither-device-pair"],capture_output=True,text=True,timeout=360)
+    if result.returncode:raise RuntimeError((result.stderr or "QR sign-in was cancelled or expired.").strip()[-250:])
+    user=json.loads(result.stdout.strip().splitlines()[-1]);identity["user"]=user
+    connected.config(text="Connected: "+(user.get("email") or user.get("display_name") or "Aither Account"),fg="#26734d")
+    status.config(text="Aither Account verified. Finish creating your local account.")
+   except Exception as exc:status.config(text=str(exc),fg="#a32c2c")
+   finally:connect.config(state="normal")
+  connect.config(command=do_connect)
+  def create():
+   name=full.get().strip();user=username.get().strip();secret=credential.get();again=confirm.get()
+   if not name:status.config(text="Enter your full name.");return
+   if not re.fullmatch(r"[a-z_][a-z0-9_-]{0,31}",user):status.config(text="Enter a valid username (lowercase letters, numbers, _ or -).");return
+   if not identity["user"]:status.config(text="Connect your Aither Account using the QR code first.");return
+   if secret!=again:status.config(text="The PIN or password entries do not match.");return
+   if method.get()=="pin" and not re.fullmatch(r"\d{6,12}",secret):status.config(text="Your PIN must contain 6–12 digits.");return
+   if method.get()=="password" and (len(secret)<8 or "\n" in secret or ":" in secret):status.config(text="Use a password with at least 8 characters.");return
+   payload={"full_name":name,"username":user,"credential":secret,"method":method.get(),"aither_user_id":identity["user"].get("id"),"aither_email":identity["user"].get("email")}
+   try:
+    result=subprocess.run(["pkexec","/usr/bin/python3","/usr/local/sbin/aither-create-account"],input=json.dumps(payload),capture_output=True,text=True,timeout=90)
+    if result.returncode:status.config(text=(result.stderr or result.stdout or "Could not create account.").strip()[-300:]);return
+    MARKER.parent.mkdir(parents=True,exist_ok=True);MARKER.write_text("complete\n",encoding="utf-8")
+    for w in account.winfo_children():w.pack_forget()
+    heading.config(text="You're all set!");subtitle.config(text="Your Aither Account is connected and your local account is ready.")
+    tk.Label(account,text="Restart to sign in as "+user+". Your notes and files will be saved in your home folder.",bg=BG,fg=FG,wraplength=600,justify="left").pack(anchor="w",pady=20)
+    tk.Button(footer,text="Restart and sign in",command=lambda:subprocess.Popen(["pkexec","/sbin/reboot"]),bg=PURPLE,fg="white",relief="flat",font=("Inter",11,"bold"),padx=24,pady=10).pack(side="right")
+    show(account);status.config(text="Account created successfully.",fg="#26734d")
+   except Exception as exc:status.config(text=str(exc))
+  tk.Button(footer,text="Create account",command=create,bg=PURPLE,fg="white",relief="flat",font=("Inter",11,"bold"),padx=24,pady=10).pack(side="right")
+  tk.Button(footer,text="Back",command=region_page,bg="#eee8ff",fg=PURPLE,relief="flat",font=("Inter",10),padx=18,pady=10).pack(side="left")
+  show(account)
+ region_page();root.mainloop()
+if __name__=="__main__":main()
