@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Aither OS application launcher."""
+import subprocess, tkinter as tk
+BG="#f7f5ff"; FG="#211a35"; PURPLE="#7654d6"
+APPS=[
+("Files","folder","thunar"),("Browser","globe","firefox-esr"),("Notes","note","/usr/local/bin/aither-notes"),
+("Photos","image","ristretto"),("Paint","paint","mtpaint"),("Screenshots","camera","xfce4-screenshooter"),
+("Clock","clock","/usr/local/bin/aither-clock"),("Settings","settings","/usr/local/bin/aither-settings"),
+("Aither AI","spark","/usr/local/bin/aither-ai"),("Terminal","terminal","xfce4-terminal"),
+]
+def launch(command):
+ try: subprocess.Popen(command.split() if command.startswith("/") else [command])
+ except Exception as exc: tk.messagebox.showerror("Aither OS",str(exc))
+def main():
+ root=tk.Tk();root.title("Aither Home");root.geometry("760x590");root.minsize(520,440);root.configure(bg=BG)
+ top=tk.Frame(root,bg=BG);top.pack(fill="x",padx=30,pady=(28,12))
+ tk.Label(top,text="A",font=("Inter",27,"bold"),bg=PURPLE,fg="white",width=2,height=1).pack(side="left",padx=(0,13))
+ title=tk.Frame(top,bg=BG);title.pack(side="left")
+ tk.Label(title,text="Aither OS",font=("Inter",23,"bold"),bg=BG,fg=FG).pack(anchor="w")
+ tk.Label(title,text="Everything you need, in one place.",font=("Inter",10),bg=BG,fg="#716981").pack(anchor="w")
+ search=tk.StringVar()
+ entry=tk.Entry(root,textvariable=search,font=("Inter",12),relief="flat",bg="white",fg=FG);entry.pack(fill="x",padx=30,pady=(8,18),ipady=10)
+ area=tk.Frame(root,bg=BG);area.pack(fill="both",expand=True,padx=26,pady=4)
+ buttons=[]
+ for i,(name,icon,command) in enumerate(APPS):
+  card=tk.Frame(area,bg="white",highlightthickness=1,highlightbackground="#e8e2f1")
+  card.grid(row=i//4,column=i%4,sticky="nsew",padx=6,pady=6)
+  btn=tk.Button(card,text=icon.upper(),font=("Inter",15,"bold"),fg=PURPLE,bg="#f1ecff",activebackground="#e8deff",relief="flat",width=4,height=2,command=lambda c=command:launch(c))
+  btn.pack(pady=(14,7))
+  label=tk.Button(card,text=name,font=("Inter",10,"bold"),fg=FG,bg="white",activebackground="white",relief="flat",command=lambda c=command:launch(c))
+  label.pack(pady=(0,12))
+  buttons.append((name,card))
+ for c in range(4):area.grid_columnconfigure(c,weight=1,uniform="apps")
+ for r in range(3):area.grid_rowconfigure(r,weight=1,uniform="apps")
+ def filter_apps(*_):
+  q=search.get().casefold()
+  for name,card in buttons:
+   if q in name.casefold():card.grid()
+   else:card.grid_remove()
+ search.trace_add("write",filter_apps)
+ tk.Label(root,text="Aither OS  •  Your desktop, your way",font=("Inter",9),fg="#8a8298",bg=BG).pack(pady=(0,18))
+ root.mainloop()
+if __name__=="__main__":
+ import tkinter.messagebox
+ main()
