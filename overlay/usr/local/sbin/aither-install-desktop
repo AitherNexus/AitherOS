@@ -50,6 +50,6 @@ systemctl set-default graphical.target
 
 echo
 echo "Aither OS desktop packages are installed."
-echo "On the next graphical login, Aither OS will ask for your country and time zone."
-echo "After you finish setup, it will open the Aither OS desktop on future boots."
+echo "On the next graphical login, Aither OS will guide you through region selection, Aither Account QR sign-in, and local account creation."
+echo "After setup, Aither Home and the Aither desktop apps will be available at sign-in."
 echo "Run: sudo reboot"
