@@ -81,7 +81,7 @@ packages = [
     "xserver-xorg-input-libinput",
     "xfce4", "xfce4-goodies", "lightdm", "lightdm-gtk-greeter",
     "thunar", "thunar-archive-plugin", "file-roller", "xfce4-terminal",
-    "network-manager", "dbus-x11",
+    "network-manager", "dbus-x11", "sudo",
     "firefox-esr", "fonts-inter", "fonts-noto-core", "fonts-font-awesome",
     "papirus-icon-theme", "adwaita-icon-theme", "desktop-base",
     "polkitd", "python3-tk", "python3-qrcode",
