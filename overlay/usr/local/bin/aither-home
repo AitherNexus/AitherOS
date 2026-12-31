@@ -6,7 +6,7 @@ APPS=[
 ("Files","folder","thunar"),("Browser","globe","firefox-esr"),("Notes","note","/usr/local/bin/aither-notes"),
 ("Photos","image","ristretto"),("Paint","paint","mtpaint"),("Screenshots","camera","xfce4-screenshooter"),
 ("Clock","clock","/usr/local/bin/aither-clock"),("Settings","settings","/usr/local/bin/aither-settings"),
-("Aither AI","spark","/usr/local/bin/aither-ai"),("Terminal","terminal","xfce4-terminal"),
+("Aither AI","spark","/usr/local/bin/aither-ai"),("Terminal","terminal","xfce4-terminal"),\n("Calculator","calc","galculator"),("Calendar","calendar","orage"),("Text Editor","text","mousepad"),
 ]
 def launch(command):
  try: subprocess.Popen(command.split() if command.startswith("/") else [command])
@@ -31,7 +31,7 @@ def main():
   label.pack(pady=(0,12))
   buttons.append((name,card))
  for c in range(4):area.grid_columnconfigure(c,weight=1,uniform="apps")
- for r in range(3):area.grid_rowconfigure(r,weight=1,uniform="apps")
+ for r in range((len(APPS)+3)//4):area.grid_rowconfigure(r,weight=1,uniform="apps")
  def filter_apps(*_):
   q=search.get().casefold()
   for name,card in buttons:
