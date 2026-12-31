@@ -49,3 +49,7 @@ The Aither Account QR flow validates the signed-in Supabase user and returns the
 ## License
 
 Project-specific source files are licensed under MIT unless a file says otherwise. The Linux kernel, Debian packages, boot2deb and other bundled components retain their own licenses.
+
+## Build without GitHub Actions or GitLab CI
+
+You can build the C201PA image directly on your own Windows PC (using WSL2 Ubuntu) or Linux computer. No hosted pipeline or GitHub/GitLab account is required. Start with [docs/BUILDING.md](docs/BUILDING.md) and run `bash scripts/build-local.sh` (or `.\\scripts\\build-local.ps1` from PowerShell). The finished image and checksum are written to `dist/`.
