@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Aither Home
+Comment=Open your Aither apps
+Exec=/usr/local/bin/aither-home
+Icon=applications-other
+Terminal=false
+Categories=System;
+StartupNotify=true
