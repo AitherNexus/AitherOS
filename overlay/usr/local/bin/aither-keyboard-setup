@@ -39,6 +39,7 @@ bind_key "<Super>r" "xfce4-appfinder --collapsed"
 bind_key "<Super>d" "xfdesktop --show-desktop"
 bind_key "<Super>l" "xflock4"
 bind_key "<Super>space" "/usr/local/bin/aither-home"
-bind_key "<Primary><Alt>Delete" "xfce4-taskmanager"
+bind_key "<Primary><Alt>s" "/usr/local/bin/aither-settings"
+bind_key "<Primary><Shift>Escape" "xfce4-taskmanager"
 
 printf '[Aither keyboard] Chromebook controls and desktop shortcuts configured.\n'
