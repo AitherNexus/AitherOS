@@ -22,6 +22,7 @@ bind_key "XF86FullScreen" "xdotool key --clearmodifiers F11"
 # The Chromebook overview key is exposed as one of these keysyms on
 # different kernel/XKB combinations. Binding aliases is harmless.
 bind_key "XF86LaunchA" "rofi -show window"
+bind_key "<Super>Tab" "rofi -show window"
 bind_key "XF86Scale" "rofi -show window"
 bind_key "XF86Tools" "rofi -show window"
 
