@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Open or install common Linux, Android, and Windows application packages."""
+import os
+import pathlib
+import platform
+import shutil
+import subprocess
+import tkinter as tk
+from tkinter import messagebox, simpledialog
+
+def ask_admin_password(root):
+    password = simpledialog.askstring(
+        "Administrator approval",
+        "Enter your account password to install this package:",
+        show="*", parent=root,
+    )
+    return password
+
+def open_file(path, root):
+    suffix = path.suffix.lower()
+
+    if suffix == ".apk":
+        if not shutil.which("adb"):
+            messagebox.showinfo(
+                "Android package",
+                "This is an Android app installer. AitherOS is a Linux desktop and "
+                "cannot run Android APKs directly. Android device installation support "
+                "is not installed in this build.", parent=root)
+            return
+        devices = subprocess.run(
+            ["adb", "devices"], text=True, capture_output=True, timeout=15
+        )
+        connected = [
+            line.split()[0] for line in devices.stdout.splitlines()[1:]
+            if len(line.split()) >= 2 and line.split()[1] == "device"
+        ]
+        if not connected:
+            messagebox.showinfo(
+                "Android package",
+                "Connect an Android phone or tablet by USB, enable USB debugging, "
+                "and approve its debugging prompt. Then open this APK again.",
+                parent=root)
+            return
+        serial = connected[0]
+        if not messagebox.askyesno(
+            "Install Android app",
+            f"Install {path.name} on the connected Android device ({serial})?",
+            parent=root):
+            return
+        result = subprocess.run(
+            ["adb", "-s", serial, "install", "-r", str(path)],
+            text=True, capture_output=True, timeout=180)
+        if result.returncode == 0:
+            messagebox.showinfo("Android package", result.stdout.strip() or "APK installed.", parent=root)
+        else:
+            messagebox.showerror(
+                "Android package", result.stderr.strip() or result.stdout.strip()
+                or "APK installation failed.", parent=root)
+        return
+
+    if suffix == ".exe":
+        if shutil.which("wine"):
+            if not messagebox.askyesno(
+                "Windows application",
+                "Try opening this Windows program with Wine? Compatibility is not guaranteed.",
+                parent=root):
+                return
+            subprocess.Popen(["wine", str(path)], start_new_session=True)
+        else:
+            messagebox.showinfo(
+                "Windows application",
+                "This is a Windows .exe file. The ASUS C201PA uses an ARMv7 processor, "
+                "while most Windows programs are built for x86 or x64 PCs. They cannot "
+                "run natively here, and Wine is not included. You can still store, copy, "
+                "or transfer this file to a compatible Windows computer.",
+                parent=root)
+        return
+
+    if suffix == ".deb":
+        if not messagebox.askyesno(
+            "Install Linux package",
+            f"Install {path.name} from this local Debian package?",
+            parent=root):
+            return
+        password = ask_admin_password(root)
+        if password is None:
+            return
+        result = subprocess.run(
+            ["sudo", "-S", "-p", "", "apt-get", "install", "-y", str(path)],
+            input=password + "\n", text=True, capture_output=True, timeout=600)
+        if result.returncode == 0:
+            messagebox.showinfo("Linux package", result.stdout[-2500:] or "Package installed.", parent=root)
+        else:
+            messagebox.showerror(
+                "Linux package", (result.stderr + "\n" + result.stdout)[-3500:]
+                or "Package installation failed.", parent=root)
+        return
+
+    if suffix == ".appimage":
+        if not messagebox.askyesno(
+            "Run AppImage",
+            f"Run {path.name}? Only run software you trust.",
+            parent=root):
+            return
+        path.chmod(path.stat().st_mode | 0o111)
+        subprocess.Popen([str(path)], cwd=str(path.parent), start_new_session=True)
+        return
+
+    if suffix in (".sh", ".run"):
+        if not messagebox.askyesno(
+            "Run installer",
+            f"Run {path.name}? Only run scripts from sources you trust.",
+            parent=root):
+            return
+        if suffix == ".sh":
+            subprocess.Popen(
+                ["xfce4-terminal", "--execute", "/bin/sh", str(path)],
+                cwd=str(path.parent), start_new_session=True)
+        else:
+            path.chmod(path.stat().st_mode | 0o111)
+            subprocess.Popen([str(path)], cwd=str(path.parent), start_new_session=True)
+        return
+
+    subprocess.Popen(["thunar", str(path)], start_new_session=True)
+
+def main():
+    import sys
+    if len(sys.argv) < 2:
+        raise SystemExit("Usage: aither-open-file FILE")
+    path = pathlib.Path(sys.argv[1]).expanduser().resolve()
+    if not path.is_file():
+        raise SystemExit(f"File not found: {path}")
+    root = tk.Tk()
+    root.withdraw()
+    try:
+        open_file(path, root)
+    except Exception as exc:
+        messagebox.showerror("AitherOS", str(exc), parent=root)
+    finally:
+        root.destroy()
+
+if __name__ == "__main__":
+    main()
