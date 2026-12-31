@@ -123,7 +123,7 @@ def main():
             return
         try:
             result = subprocess.run(
-                ["pkexec", "/usr/local/sbin/aither-apply-region", code, selected_zone],
+                ["pkexec", "/bin/bash", "/usr/local/sbin/aither-apply-region", code, selected_zone],
                 check=False, text=True, capture_output=True, timeout=90
             )
             if result.returncode != 0:
