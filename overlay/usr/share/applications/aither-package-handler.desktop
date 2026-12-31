@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Aither Package Handler
+Comment=Open supported application and installer files
+Exec=/usr/local/bin/aither-open-file %f
+Terminal=false
+NoDisplay=true
+MimeType=application/x-ms-dos-executable;application/vnd.android.package-archive;application/vnd.debian.binary-package;application/x-aither-appimage;application/x-shellscript;
