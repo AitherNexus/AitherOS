@@ -1,0 +1,65 @@
+name: Build Aither OS
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aitheros-c201-build
+  cancel-in-progress: false
+
+jobs:
+  build-c201:
+    name: Build ASUS C201PA image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Check out Aither OS
+        uses: actions/checkout@v4
+
+      - name: Install host prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential git qemu-user-static xz-utils
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build boot2deb
+        run: |
+          git clone --depth 1 https://github.com/gregordinary/boot2deb.git
+          cd boot2deb
+          cargo install --locked --path crates/cli
+
+      - name: Check build host
+        working-directory: boot2deb
+        run: |
+          boot2deb doctor asus-c201/forky
+
+      - name: Build Debian ARM image
+        working-directory: boot2deb
+        env:
+          CARGO_BUILD_JOBS: 2
+        run: |
+          boot2deb build asus-c201/forky
+
+      - name: Assemble Aither OS image
+        working-directory: boot2deb
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          boot2deb press asus-c201/forky \
+            "$GITHUB_WORKSPACE/dist/aither-os-c201.img" \
+            --copy-tree "$GITHUB_WORKSPACE/overlay" \
+            --embed-image
+          xz -T0 -6 "$GITHUB_WORKSPACE/dist/aither-os-c201.img"
+
+      - name: Upload image
+        uses: actions/upload-artifact@v4
+        with:
+          name: aither-os-c201-armhf
+          path: dist/aither-os-c201.img.xz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
