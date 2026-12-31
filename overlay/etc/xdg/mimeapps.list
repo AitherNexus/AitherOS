@@ -4,3 +4,4 @@ application/vnd.android.package-archive=aither-package-handler.desktop;
 application/vnd.debian.binary-package=aither-package-handler.desktop;
 application/x-aither-appimage=aither-package-handler.desktop;
 application/x-shellscript=aither-package-handler.desktop;
+application/x-aither-run-installer=aither-package-handler.desktop;
