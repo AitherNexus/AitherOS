@@ -30,7 +30,7 @@ if subprocess.run(["id", "-u", username], stdout=subprocess.DEVNULL, stderr=subp
 subprocess.run(["useradd", "--create-home", "--shell", "/bin/bash", "--groups", "sudo", "--comment", full_name, username], check=True)
 subprocess.run(["chpasswd"], input=f"{username}:{credential}\n", text=True, check=True)
 marker.parent.mkdir(parents=True, exist_ok=True)
-marker.write_text("complete\\n", encoding="utf-8")
+marker.write_text("complete\n", encoding="utf-8")
 os.chmod(marker, 0o644)
 # Store only the account association metadata; never store OAuth tokens.
 aither_id = str(data.get("aither_user_id", ""))
@@ -39,11 +39,11 @@ if aither_id:
     account_dir = pathlib.Path("/var/lib/aither/accounts")
     account_dir.mkdir(parents=True, exist_ok=True)
     record = account_dir / f"{username}.json"
-    record.write_text(json.dumps({"aither_user_id": aither_id, "email": aither_email}, ensure_ascii=False) + "\\n", encoding="utf-8")
+    record.write_text(json.dumps({"aither_user_id": aither_id, "email": aither_email}, ensure_ascii=False) + "\n", encoding="utf-8")
     os.chmod(record, 0o600)
 # Mark the newly created user's own profile as already initialized.
 user_home = pathlib.Path("/home") / username
 config = user_home / ".config/aither"
 config.mkdir(parents=True, exist_ok=True)
-(user_home / ".config/aither/first-run-complete").write_text("complete\\n", encoding="utf-8")
+(user_home / ".config/aither/first-run-complete").write_text("complete\n", encoding="utf-8")
 subprocess.run(["chown", "-R", f"{username}:{username}", str(user_home / ".config")], check=True)
