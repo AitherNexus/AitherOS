@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""Simple local notes app; notes stay in the user's home directory."""
+import pathlib, tkinter as tk
+from tkinter import messagebox, simpledialog
+BG="#fbfaff";FG="#211a35";PURPLE="#7654d6"
+ROOT=pathlib.Path.home()/ "Documents"/"Aither Notes"
+def main():
+ ROOT.mkdir(parents=True,exist_ok=True);root=tk.Tk();root.title("Aither Notes");root.geometry("820x600");root.configure(bg=BG)
+ sidebar=tk.Frame(root,bg="#f0ecf8",width=220);sidebar.pack(side="left",fill="y");sidebar.pack_propagate(False)
+ tk.Label(sidebar,text="Your notes",font=("Inter",18,"bold"),bg="#f0ecf8",fg=FG).pack(anchor="w",padx=18,pady=20)
+ items=tk.Listbox(sidebar,borderwidth=0,highlightthickness=0,bg="#f0ecf8",fg=FG,font=("Inter",11),selectbackground="#ded3fb");items.pack(fill="both",expand=True,padx=10)
+ pane=tk.Frame(root,bg=BG);pane.pack(fill="both",expand=True,padx=20,pady=18)
+ title=tk.Entry(pane,font=("Inter",16,"bold"),relief="flat",bg="white",fg=FG);title.pack(fill="x",pady=(0,12),ipady=9)
+ body=tk.Text(pane,wrap="word",font=("Inter",12),relief="flat",bg="white",fg=FG,undo=True,padx=14,pady=14);body.pack(fill="both",expand=True)
+ current=[None]
+ def refresh():
+  items.delete(0,"end")
+  for p in sorted(ROOT.glob("*.txt")):items.insert("end",p.stem)
+ def load(_=None):
+  sel=items.curselection()
+  if not sel:return
+  p=ROOT/(items.get(sel[0])+".txt");current[0]=p;title.delete(0,"end");title.insert(0,p.stem);body.delete("1.0","end");body.insert("1.0",p.read_text(encoding="utf-8"))
+ def save():
+  name=title.get().strip()
+  if not name:messagebox.showinfo("Aither Notes","Give this note a title.");return
+  safe="".join(c for c in name if c.isalnum() or c in " -_").strip()[:70] or "Untitled"
+  p=ROOT/(safe+".txt");p.write_text(body.get("1.0","end-1c"),encoding="utf-8");current[0]=p;refresh()
+  for i in range(items.size()):
+   if items.get(i)==safe:items.selection_set(i);break
+ def new():
+  current[0]=None;title.delete(0,"end");body.delete("1.0","end");title.focus_set()
+ bar=tk.Frame(pane,bg=BG);bar.pack(fill="x",pady=(10,0))
+ tk.Button(bar,text="New note",command=new,bg="#eee8ff",fg=PURPLE,relief="flat",padx=15,pady=8).pack(side="left")
+ tk.Button(bar,text="Save note",command=save,bg=PURPLE,fg="white",relief="flat",padx=18,pady=8).pack(side="right")
+ items.bind("<<ListboxSelect>>",load);refresh();root.mainloop()
+if __name__=="__main__":main()
