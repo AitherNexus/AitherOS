@@ -2,7 +2,7 @@
 # Enable the graphical Aither desktop on the first boot after image creation.
 set -eu
 
-log() { printf '%s\\n' "[Aither OS desktop] $*"; }
+log() { printf '%s\n' "[Aither OS desktop] $*"; }
 fail() { log "ERROR: $*"; exit 1; }
 
 for command in startxfce4 lightdm; do
