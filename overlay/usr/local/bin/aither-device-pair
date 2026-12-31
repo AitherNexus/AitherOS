@@ -1,39 +1,43 @@
 #!/usr/bin/env python3
-"""Display an Aither Account QR approval request and wait for its one-time approval."""
-import json, secrets, sys, time, urllib.parse, urllib.request, urllib.error
+"""Show provider-specific Aither Account QR codes and wait for one-time approval."""
+import json, sys, urllib.parse, urllib.request, urllib.error
 import tkinter as tk
 from tkinter import messagebox
 import qrcode
 from PIL import ImageTk
-
-API="https://aithersignin-api.onrender.com"
-PAGE="https://aithersignin.pages.dev/device-pair.html"
+API="https://aithersignin-api.onrender.com";PAGE="https://aithersignin.pages.dev/device-pair.html"
 BG="#f7f5ff";FG="#211a35";PURPLE="#7654d6"
-def request(path,payload=None,headers=None):
+def call(path,payload=None,headers=None):
  data=json.dumps(payload).encode() if payload is not None else None
  h={"Content-Type":"application/json","Cache-Control":"no-store"};h.update(headers or {})
  req=urllib.request.Request(API+path,data=data,headers=h,method="POST" if payload is not None else "GET")
  with urllib.request.urlopen(req,timeout=20) as response:return json.loads(response.read().decode())
 def main():
- try: pair=request("/device/pair/create",{})
- except Exception as exc:
-  messagebox.showerror("Aither Account","Could not start QR sign-in. Check your internet connection and try again.\n\n"+str(exc));return 1
+ try:pair=call("/device/pair/create",{})
+ except Exception as exc:messagebox.showerror("Aither Account","Could not start QR sign-in. Check your internet connection and try again.\n\n"+str(exc));return 1
  pair_id=pair["pair_id"];secret=pair["device_secret"];code=pair["code"]
- url=PAGE+"?"+urllib.parse.urlencode({"pair":pair_id,"code":code})
- qr=qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M,box_size=7,border=3);qr.add_data(url);qr.make(fit=True)
- image=qr.make_image(fill_color="#241b39",back_color="white").convert("RGB")
- root=tk.Tk();root.title("Connect Aither Account");root.geometry("480x650");root.resizable(False,False);root.configure(bg=BG)
- tk.Label(root,text="A",font=("Inter",26,"bold"),bg=PURPLE,fg="white",width=2).pack(pady=(22,10))
- tk.Label(root,text="Connect with Aither",font=("Inter",22,"bold"),bg=BG,fg=FG).pack()
- tk.Label(root,text="Scan with your phone, then choose Google, GitHub, GitLab, or Cloudflare.",font=("Inter",10),bg=BG,fg="#716981",wraplength=390,justify="center").pack(pady=(7,14))
- photo=ImageTk.PhotoImage(image.resize((270,270)));qr_label=tk.Label(root,image=photo,bg="white");qr_label.image=photo;qr_label.pack(pady=4)
- tk.Label(root,text="Confirm this code on your phone",font=("Inter",10,"bold"),bg=BG,fg=FG).pack(pady=(12,5))
+ root=tk.Tk();root.title("Sign in to Aither OS");root.geometry("510x730");root.minsize(480,680);root.configure(bg=BG)
+ tk.Label(root,text="A",font=("Inter",24,"bold"),bg=PURPLE,fg="white",width=2,pady=5).pack(pady=(18,8))
+ tk.Label(root,text="Sign in to Aither OS",font=("Inter",22,"bold"),bg=BG,fg=FG).pack()
+ tk.Label(root,text="Choose a provider on this computer. Scan its QR code with your phone to continue.",font=("Inter",10),bg=BG,fg="#716981",wraplength=420,justify="center").pack(pady=(7,12))
+ qr_label=tk.Label(root,bg="white");qr_label.pack(pady=6)
+ tk.Label(root,text="Verify this code on your phone",font=("Inter",10,"bold"),bg=BG,fg=FG).pack(pady=(10,4))
  tk.Label(root,text=code,font=("Inter",26,"bold"),bg="#eee8ff",fg=PURPLE,padx=24,pady=8).pack()
- status=tk.Label(root,text="Waiting for approval… This code expires in five minutes.",font=("Inter",10),bg=BG,fg="#716981",wraplength=390);status.pack(pady=15)
- state={"done":False,"closed":False}
+ status=tk.Label(root,text="Waiting for Aither Account approval…",font=("Inter",10),bg=BG,fg="#716981",wraplength=420);status.pack(pady=10)
+ buttons=tk.Frame(root,bg=BG);buttons.pack(pady=5)
+ state={"done":False,"closed":False,"provider":"google"}
+ def show_qr(provider):
+  state["provider"]=provider
+  url=PAGE+"?"+urllib.parse.urlencode({"pair":pair_id,"code":code,"provider":provider})
+  qr=qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M,box_size=7,border=3);qr.add_data(url);qr.make(fit=True)
+  image=qr.make_image(fill_color="#241b39",back_color="white").convert("RGB")
+  photo=ImageTk.PhotoImage(image.resize((255,255)));qr_label.configure(image=photo);qr_label.image=photo
+  status.config(text="Scan the "+provider.title()+" QR code with your phone. Waiting for approval…",fg="#716981")
+ for provider in ["google","github","gitlab","cloudflare"]:
+  tk.Button(buttons,text=provider.title(),command=lambda p=provider:show_qr(p),bg="#eee8ff",fg=PURPLE,relief="flat",font=("Inter",9,"bold"),padx=12,pady=7).pack(side="left",padx=3)
  def cancel():
   state["closed"]=True
-  try:request("/device/pair/cancel",{"pair_id":pair_id,"device_secret":secret})
+  try:call("/device/pair/cancel",{"pair_id":pair_id,"device_secret":secret})
   except Exception:pass
   root.destroy()
  root.protocol("WM_DELETE_WINDOW",cancel)
@@ -43,13 +47,13 @@ def main():
    req=urllib.request.Request(API+"/device/pair/status?pair_id="+urllib.parse.quote(pair_id),headers={"X-Aither-Device-Secret":secret,"Cache-Control":"no-store"})
    with urllib.request.urlopen(req,timeout=15) as response:result=json.loads(response.read().decode())
    if result.get("status")=="approved":
-    state["done"]=True;status.config(text="Aither Account connected. You can close this window.",fg="#26734d")
-    print(json.dumps(result["user"]),flush=True);root.after(1200,root.destroy);return
+    state["done"]=True;status.config(text="Aither Account approved. Returning to setup…",fg="#26734d")
+    print(json.dumps(result["user"]),flush=True);root.after(1000,root.destroy);return
    if result.get("status")=="expired":status.config(text="This QR code expired. Close this window and try again.",fg="#a32c2c");return
   except urllib.error.HTTPError as exc:
    if exc.code==410:status.config(text="This QR code expired. Close this window and try again.",fg="#a32c2c");return
-  except Exception as exc:status.config(text="Connection interrupted. Retrying…")
+  except Exception:status.config(text="Connection interrupted. Retrying…")
   root.after(2000,poll)
- root.after(1200,poll);root.mainloop()
+ show_qr("google");root.after(1200,poll);root.mainloop()
  return 0 if state["done"] else 1
 if __name__=="__main__":sys.exit(main())
