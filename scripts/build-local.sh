@@ -90,18 +90,18 @@ packages = [
     "pocketsphinx", "pocketsphinx-en-us", "alsa-utils", "sox",
     "libsox-fmt-all", "espeak-ng",
 ]
-match = re.search(r"(?m)^packages\\s*=\\s*\\[", text)
+match = re.search(r"(?m)^packages\s*=\s*\\[", text)
 if not match:
     raise SystemExit("Could not find the boot2deb base packages list.")
-end = text.find("\\n]", match.end())
+end = text.find("\n]", match.end())
 if end < 0:
     raise SystemExit("Could not find the end of the boot2deb base packages list.")
 block = text[match.end():end]
 existing = set(re.findall(r'"([^"]+)"', block))
 additions = [name for name in packages if name not in existing]
 if additions:
-    rendered = "".join(f'    "{name}",\\n' for name in additions)
-    text = text[:end] + "\\n" + rendered.rstrip("\\n") + text[end:]
+    rendered = "".join(f'    "{name}",\n' for name in additions)
+    text = text[:end] + "\n" + rendered.rstrip("\n") + text[end:]
 path.write_text(text, encoding="utf-8")
 print(f"Added {len(additions)} graphical desktop packages to boot2deb.")
 PY
