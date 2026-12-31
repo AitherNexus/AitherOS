@@ -11,6 +11,11 @@ done
 [ -f /usr/share/xsessions/xfce.desktop ] || fail "The XFCE desktop session file is missing."
 [ -f /etc/lightdm/lightdm.conf.d/50-aither-autologin.conf ] || fail "The Aither LightDM autologin configuration is missing."
 
+# Ensure the initial desktop account can administer the computer.
+if command -v usermod >/dev/null 2>&1; then
+    usermod -aG sudo debian || true
+fi
+
 systemctl set-default graphical.target
 systemctl enable lightdm.service
 if systemctl list-unit-files NetworkManager.service --no-legend 2>/dev/null | grep -q NetworkManager.service; then
