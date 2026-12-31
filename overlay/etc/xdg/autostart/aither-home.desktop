@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Aither Home
+Comment=Open the Aither app launcher after setup
+Exec=/usr/local/bin/aither-start-home
+OnlyShowIn=XFCE;
+X-GNOME-Autostart-enabled=true
