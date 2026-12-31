@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Paint
+Comment=Draw and edit pictures
+Exec=mtpaint
+Icon=applications-graphics
+Terminal=false
+Categories=Graphics;
+StartupNotify=true
