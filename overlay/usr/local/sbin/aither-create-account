@@ -48,10 +48,10 @@ lightdm_dir = pathlib.Path("/etc/lightdm/lightdm.conf.d")
 lightdm_dir.mkdir(parents=True, exist_ok=True)
 lightdm_config = lightdm_dir / "50-aither-autologin.conf"
 lightdm_config.write_text(
-    "[Seat:*]\\n"
-    f"autologin-user={username}\\n"
-    "autologin-user-timeout=0\\n"
-    "autologin-session=xfce\\n",
+    "[Seat:*]\n"
+    f"autologin-user={username}\n"
+    "autologin-user-timeout=0\n"
+    "autologin-session=xfce\n",
     encoding="utf-8",
 )
 os.chmod(lightdm_config, 0o644)
