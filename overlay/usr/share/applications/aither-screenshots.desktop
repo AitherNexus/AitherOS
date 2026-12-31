@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Screenshots
+Comment=Capture your screen
+Exec=xfce4-screenshooter
+Icon=applets-screenshooter
+Terminal=false
+Categories=Graphics;
+StartupNotify=true
