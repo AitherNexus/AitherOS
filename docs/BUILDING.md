@@ -38,7 +38,7 @@ Run the `press` command from the boot2deb checkout, and adjust the overlay path 
 2. Boot the Chromebook from USB using its built-in keyboard and the firmware's USB-boot flow.
 3. Log in to the Debian console.
 4. Connect to Wi-Fi with `sudo nmtui`.
-5. Install the desktop with `sudo aither-install-desktop`.
+5. Install the desktop with `sudo bash /usr/local/sbin/aither-install-desktop`.
 6. Reboot with `sudo reboot`.
 
 The desktop installer needs an internet connection to download Debian packages.
