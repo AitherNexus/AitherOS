@@ -33,7 +33,7 @@ install -d -m 0755 /usr/local/share/aither
 install -d -m 0755 /etc/xdg/autostart /usr/share/applications
 
 # Ensure overlay utilities are executable after image assembly.
-chmod 0755 /usr/local/bin/aither-settings /usr/local/bin/aither-home /usr/local/bin/aither-notes /usr/local/bin/aither-clock /usr/local/bin/aither-ai /usr/local/bin/aither-device-pair /usr/local/bin/aither-start-home /usr/local/sbin/aither-create-guest /usr/local/sbin/aither-create-account /usr/local/sbin/aither-apply-region 2>/dev/null || true
+chmod 0755 /usr/local/bin/aither-settings /usr/local/bin/aither-home /usr/local/bin/aither-notes /usr/local/bin/aither-clock /usr/local/bin/aither-ai /usr/local/bin/aither-device-pair /usr/local/bin/aither-start-home /usr/local/bin/aither-apply-theme /usr/local/sbin/aither-create-guest /usr/local/sbin/aither-create-account /usr/local/sbin/aither-apply-region 2>/dev/null || true
 
 # Create a restricted guest profile (no administrator rights).
 /usr/local/sbin/aither-create-guest
