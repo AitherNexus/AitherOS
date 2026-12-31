@@ -84,7 +84,7 @@ packages = [
     "xserver-xorg-input-libinput",
     "xfce4", "xfce4-goodies", "lightdm", "lightdm-gtk-greeter",
     "thunar", "thunar-archive-plugin", "file-roller", "xfce4-terminal",
-    "network-manager", "dbus-x11", "sudo",
+    "network-manager", "dbus-x11", "sudo", "adb",
     "firefox-esr", "fonts-inter", "fonts-noto-core", "fonts-font-awesome",
     "papirus-icon-theme", "adwaita-icon-theme", "desktop-base",
     "polkitd", "python3-tk", "python3-qrcode",
@@ -116,8 +116,20 @@ test -f "$ROOT/overlay/etc/xdg/autostart/aither-home.desktop" || fail "Aither Ho
 test -f "$ROOT/overlay/etc/xdg/autostart/aither-voice.desktop" || fail "Aither Voice autostart entry is missing."
 test -f "$ROOT/overlay/etc/xdg/autostart/aither-keyboard.desktop" || fail "Aither keyboard autostart entry is missing."
 test -f "$ROOT/overlay/usr/local/bin/aither-keyboard-setup" || fail "Aither keyboard shortcut setup is missing."
+test -f "$ROOT/overlay/usr/local/bin/aither-open-file" || fail "Aither package handler is missing."
+test -f "$ROOT/overlay/usr/share/applications/aither-package-handler.desktop" || fail "Aither package handler desktop entry is missing."
+test -f "$ROOT/overlay/usr/share/mime/packages/aither-apps.xml" || fail "Aither package MIME definitions are missing."
+test -f "$ROOT/overlay/etc/xdg/mimeapps.list" || fail "Aither package MIME associations are missing."
+python3 - "$ROOT/overlay/usr/local/bin/aither-open-file" <<'PY'
+import pathlib, sys
+compile(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"), sys.argv[1], "exec")
+print("Validated the Aither application package handler.")
+PY
 test -f "$ROOT/overlay/etc/systemd/logind.conf.d/50-aither-power-key.conf" || fail "Aither power-key configuration is missing."
 sh -n "$ROOT/overlay/usr/local/bin/aither-keyboard-setup"
+
+log "Increasing ext4 inode capacity for the desktop root filesystem"
+python3 "$ROOT/scripts/patch-boot2deb-inode-density.py" "$BOOT2DEB_DIR/crates/engine/src/image/ext4.rs"
 
 log "Compiling boot2deb (first run can take several minutes)"
 cargo install --locked --path "$BOOT2DEB_DIR/crates/cli" --root "$TOOL_ROOT" --force
