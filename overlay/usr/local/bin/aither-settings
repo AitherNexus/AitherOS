@@ -6,6 +6,7 @@ import pathlib
 import pwd
 import re
 import subprocess
+import tempfile
 import tkinter as tk
 from tkinter import messagebox, simpledialog
 
@@ -306,12 +307,17 @@ class Settings:
         self.update_status.configure(text="Installing updates… please wait.")
         command = ["sudo", "-S", "-p", "", "python3", f"{LIB}/system_update.py"]
         try:
+            self.update_log = tempfile.NamedTemporaryFile(
+                prefix="aither-update-", suffix=".log", delete=False
+            )
+            self.update_log_path = self.update_log.name
             self.update_process = subprocess.Popen(
-                command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                command, stdin=subprocess.PIPE, stdout=self.update_log,
                 stderr=subprocess.STDOUT, text=True,
             )
             self.update_process.stdin.write(password + "\n")
             self.update_process.stdin.close()
+            self.update_log.close()
             self.root.after(1000, self.poll_update)
         except OSError as exc:
             self.update_button.configure(state="normal")
@@ -323,7 +329,12 @@ class Settings:
         if code is None:
             self.root.after(1000, self.poll_update)
             return
-        output = self.update_process.stdout.read().strip()
+        try:
+            with open(self.update_log_path, encoding="utf-8", errors="replace") as log:
+                output = log.read().strip()
+            os.unlink(self.update_log_path)
+        except OSError:
+            output = ""
         self.update_button.configure(state="normal")
         if code == 0:
             self.update_status.configure(text="Your installed system packages are up to date.")
