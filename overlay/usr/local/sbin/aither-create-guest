@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+if [[ "$EUID" -ne 0 ]]; then echo "Run with sudo." >&2; exit 1; fi
+if ! id guest >/dev/null 2>&1; then
+  useradd --create-home --shell /bin/bash --comment "Aither Guest" guest
+fi
+usermod --groups users,audio,video,netdev,plugdev guest
+passwd --lock guest >/dev/null
+install -d -o guest -g guest -m 0700 /home/guest/.config
+echo "Guest profile created. It has no administrator privileges and its password is locked."
+echo "A passwordless graphical guest-session flow still needs to be connected to LightDM."
