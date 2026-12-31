@@ -23,7 +23,7 @@ apt-get install -y --no-install-recommends \
   thunar thunar-archive-plugin file-roller \
   xfce4-terminal network-manager-gnome \
   firefox-esr \
-  fonts-inter fonts-noto-core papirus-icon-theme \
+  fonts-inter fonts-noto-core fonts-font-awesome papirus-icon-theme \
   desktop-base policykit-1 policykit-1-gnome \
   python3-tk python3-qrcode python3-pil iso-codes tzdata adwaita-icon-theme \
   mtpaint ristretto xfce4-screenshooter galculator orage mousepad
