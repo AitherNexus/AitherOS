@@ -27,7 +27,7 @@ apt-get install -y --no-install-recommends \
   desktop-base policykit-1 policykit-1-gnome \
   python3-tk python3-qrcode python3-pil iso-codes tzdata adwaita-icon-theme \
   mtpaint ristretto xfce4-screenshooter galculator orage mousepad \
-  pocketsphinx pocketsphinx-en-us alsa-utils espeak-ng
+  pocketsphinx pocketsphinx-en-us alsa-utils sox libsox-fmt-all espeak-ng
 
 install -d -m 0755 /usr/share/backgrounds/aither
 install -d -m 0755 /usr/local/share/aither
