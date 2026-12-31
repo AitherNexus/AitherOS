@@ -19,12 +19,9 @@ bind_key "XF86Forward" "xdotool key --clearmodifiers alt+Right"
 bind_key "XF86Refresh" "xdotool key --clearmodifiers ctrl+r"
 bind_key "XF86FullScreen" "xdotool key --clearmodifiers F11"
 
-# The Chromebook overview key is exposed as one of these keysyms on
-# different kernel/XKB combinations. Binding aliases is harmless.
-bind_key "XF86LaunchA" "rofi -show window"
+# The Chromebook C201PA overview key is XF86Scale (not F1-F12).
 bind_key "<Super>Tab" "rofi -show window"
 bind_key "XF86Scale" "rofi -show window"
-bind_key "XF86Tools" "rofi -show window"
 
 # Brightness, sound, and the power menu.
 bind_key "XF86MonBrightnessDown" "brightnessctl set 5%-"
