@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -e
+if [[ -f "$HOME/.config/aither/first-run-complete" ]]; then
+  exec /usr/local/bin/aither-home
+fi
