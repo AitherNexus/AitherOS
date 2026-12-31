@@ -1,0 +1,13 @@
+#!/usr/bin/env python3
+"""Aither desktop clock."""
+import tkinter as tk
+from datetime import datetime
+BG="#f7f5ff";FG="#211a35"
+def main():
+ root=tk.Tk();root.title("Aither Clock");root.geometry("540x340");root.configure(bg=BG)
+ time=tk.Label(root,font=("Inter",58,"bold"),bg=BG,fg="#7654d6");time.pack(expand=True,pady=(45,0))
+ date=tk.Label(root,font=("Inter",15),bg=BG,fg=FG);date.pack(pady=(0,45))
+ def tick():
+  now=datetime.now();time.config(text=now.strftime("%I:%M:%S %p").lstrip("0"));date.config(text=now.strftime("%A, %B %-d, %Y"));root.after(250,tick)
+ tick();root.mainloop()
+if __name__=="__main__":main()
