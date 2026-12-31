@@ -28,6 +28,7 @@ APPS = [
     ("Clock", "\uf017", ["/usr/local/bin/aither-clock"]),
     ("Settings", "\uf013", ["/usr/local/bin/aither-settings"]),
     ("Aither AI", "\uf0d0", ["/usr/local/bin/aither-ai"]),
+    ("Aither Voice", "\uf130", ["/usr/local/bin/aither-voice"]),
     ("Terminal", "\uf120", ["xfce4-terminal"]),
     ("Calculator", "\uf1ec", ["galculator"]),
     ("Calendar", "\uf073", ["orage"]),
