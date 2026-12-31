@@ -1,0 +1,23 @@
+#!/bin/sh
+# Enable the graphical Aither desktop on the first boot after image creation.
+set -eu
+
+log() { printf '%s\\n' "[Aither OS desktop] $*"; }
+fail() { log "ERROR: $*"; exit 1; }
+
+for command in startxfce4 lightdm; do
+    command -v "$command" >/dev/null 2>&1 || fail "$command is not installed in the image."
+done
+[ -f /usr/share/xsessions/xfce.desktop ] || fail "The XFCE desktop session file is missing."
+[ -f /etc/lightdm/lightdm.conf.d/50-aither-autologin.conf ] || fail "The Aither LightDM autologin configuration is missing."
+
+systemctl set-default graphical.target
+systemctl enable lightdm.service
+if systemctl list-unit-files NetworkManager.service --no-legend 2>/dev/null | grep -q NetworkManager.service; then
+    systemctl enable NetworkManager.service
+fi
+systemctl disable dhcpcd.service 2>/dev/null || true
+
+log "Starting LightDM and the XFCE session."
+systemctl start lightdm.service
+log "Graphical desktop enabled. Aither Home and Aither Voice will start from the desktop autostart entries."

@@ -71,6 +71,46 @@ PY
 unset AITHER_OS_PASSWORD AITHER_PASSWORD_HASH password_hash
 log "Configured the initial account password securely; automatic startup login will not ask for it."
 
+log "Adding the Aither graphical desktop to the image package set"
+python3 - "$BOOT2DEB_DIR/base.toml" <<'PY'
+import pathlib, re, sys
+path = pathlib.Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+packages = [
+    "xserver-xorg", "xserver-xorg-video-fbdev",
+    "xserver-xorg-video-modesetting", "xserver-xorg-input-libinput",
+    "xfce4", "xfce4-goodies", "lightdm", "lightdm-gtk-greeter",
+    "thunar", "thunar-archive-plugin", "file-roller", "xfce4-terminal",
+    "network-manager", "network-manager-gnome", "dbus-x11",
+    "firefox-esr", "fonts-inter", "fonts-noto-core", "fonts-font-awesome",
+    "papirus-icon-theme", "adwaita-icon-theme", "desktop-base",
+    "polkitd", "polkit-gnome", "python3-tk", "python3-qrcode",
+    "python3-pil", "iso-codes", "tzdata", "mtpaint", "ristretto",
+    "xfce4-screenshooter", "galculator", "orage", "mousepad",
+    "pocketsphinx", "pocketsphinx-en-us", "alsa-utils", "sox",
+    "libsox-fmt-all", "espeak-ng",
+]
+match = re.search(r"(?m)^packages\\s*=\\s*\\[", text)
+if not match:
+    raise SystemExit("Could not find the boot2deb base packages list.")
+end = text.find("\\n]", match.end())
+if end < 0:
+    raise SystemExit("Could not find the end of the boot2deb base packages list.")
+block = text[match.end():end]
+existing = set(re.findall(r'"([^"]+)"', block))
+additions = [name for name in packages if name not in existing]
+if additions:
+    rendered = "".join(f'    "{name}",\\n' for name in additions)
+    text = text[:end] + "\\n" + rendered.rstrip("\\n") + text[end:]
+path.write_text(text, encoding="utf-8")
+print(f"Added {len(additions)} graphical desktop packages to boot2deb.")
+PY
+
+test -x "$ROOT/overlay/etc/boot2deb/first-boot.d/30-aither-desktop" || fail "The Aither desktop first-boot hook is missing or not executable."
+test -f "$ROOT/overlay/etc/lightdm/lightdm.conf.d/50-aither-autologin.conf" || fail "LightDM automatic-login configuration is missing."
+test -f "$ROOT/overlay/etc/xdg/autostart/aither-home.desktop" || fail "Aither Home autostart entry is missing."
+test -f "$ROOT/overlay/etc/xdg/autostart/aither-voice.desktop" || fail "Aither Voice autostart entry is missing."
+
 log "Compiling boot2deb (first run can take several minutes)"
 cargo install --locked --path "$BOOT2DEB_DIR/crates/cli" --root "$TOOL_ROOT" --force
 export PATH="$BIN_DIR:$PATH"
