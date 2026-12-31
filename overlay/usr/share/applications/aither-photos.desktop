@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Photos
+Comment=Browse and view your pictures
+Exec=ristretto
+Icon=org.xfce.ristretto
+Terminal=false
+Categories=Graphics;Viewer;
+StartupNotify=true
