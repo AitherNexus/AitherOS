@@ -9,7 +9,7 @@ fi
 export DEBIAN_FRONTEND=noninteractive
 
 echo "Aither OS desktop setup"
-echo "This installs XFCE and its desktop components from Debian."
+echo "This installs the desktop and first-run region setup."
 echo "Make sure Wi-Fi is connected before continuing."
 if ! getent hosts deb.debian.org >/dev/null 2>&1; then
   echo "No network connection detected."
@@ -24,9 +24,12 @@ apt-get install -y --no-install-recommends \
   xfce4-terminal network-manager-gnome \
   firefox-esr \
   fonts-inter fonts-noto-core papirus-icon-theme \
-  desktop-base policykit-1-gnome
+  desktop-base policykit-1 policykit-1-gnome \
+  python3-tk iso-codes tzdata
 
 install -d -m 0755 /usr/share/backgrounds/aither
+install -d -m 0755 /usr/local/share/aither
+install -d -m 0755 /etc/xdg/autostart
 if [[ -f /usr/share/backgrounds/aither/aither-default.svg ]]; then
   true
 fi
@@ -40,5 +43,6 @@ systemctl set-default graphical.target
 
 echo
 echo "Aither OS desktop packages are installed."
-echo "The computer will start the graphical desktop on the next boot."
+echo "On the next graphical login, Aither OS will ask for your country and time zone."
+echo "After you finish setup, it will open the Aither OS desktop on future boots."
 echo "Run: sudo reboot"
