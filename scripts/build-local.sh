@@ -21,7 +21,7 @@ command -v git >/dev/null || fail "Git is missing. Install it with: sudo apt-get
 command -v xz >/dev/null || fail "xz is missing. Install it with: sudo apt-get install xz-utils"
 command -v cargo >/dev/null || fail "Rust/Cargo is missing. Install Rust with https://rustup.rs and reopen the terminal."
 command -v python3 >/dev/null || fail "Python 3 is required for overlay validation."
-command -v bash >/dev/null || fail "Bash is required."
+command -v openssl >/dev/null || fail "OpenSSL is required to configure the initial account password."
 
 log "Checking Aither OS source files"
 [[ -d "$ROOT/overlay" ]] || fail "The overlay/ directory is missing. Run this from an AitherOS checkout."
@@ -35,101 +35,41 @@ for path in files:
     compile(path.read_text(encoding="utf-8"), str(path), "exec")
 print(f"Validated {len(files)} Python source files.")
 PY
+
 log "Preparing the upstream C201PA build tool"
 if [[ ! -d "$BOOT2DEB_DIR/.git" ]]; then
   git clone --depth 1 https://github.com/gregordinary/boot2deb.git "$BOOT2DEB_DIR"
 else
   git -C "$BOOT2DEB_DIR" pull --ff-only
 fi
-# Configure a supplied first-boot password from the builder's private GitHub Secret.
-# Only the SHA-512-crypt hash is written into the temporary boot2deb checkout.
-if [[ -n "${AITHER_OS_PASSWORD:-}" ]]; then
-  [[ "${#AITHER_OS_PASSWORD}" -ge 12 ]] || fail "AITHER_OS_PASSWORD must be at least 12 characters."
-  command -v openssl >/dev/null || fail "OpenSSL is required to hash AITHER_OS_PASSWORD."
-  password_hash="$(printf '%s' "$AITHER_OS_PASSWORD" | openssl passwd -6 -stdin)"
-  [[ "$password_hash" == '$6
-cargo install --locked --path "$BOOT2DEB_DIR/crates/cli" --root "$TOOL_ROOT" --force
-export PATH="$BIN_DIR:$PATH"
-command -v boot2deb >/dev/null || fail "boot2deb did not install correctly."
 
-log "Running build-host preflight"
-boot2deb --root "$BOOT2DEB_DIR" doctor "$RECIPE"
-log "Building the Debian ARMv7 base image"
-CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" boot2deb --root "$BOOT2DEB_DIR" build "$RECIPE"
-log "Applying the Aither OS overlay and assembling the disk image"
-rm -f "$IMAGE" "$IMAGE.xz" "$IMAGE.xz.sha256" "$DIST_DIR/build-info.txt"
-boot2deb --root "$BOOT2DEB_DIR" press "$RECIPE" "$IMAGE" --copy-tree "$ROOT/overlay" --embed-image
-[[ -s "$IMAGE" ]] || fail "boot2deb completed without creating the expected image: $IMAGE"
-log "Compressing the image"
-xz -T0 -6 "$IMAGE"
-(
-  cd "$DIST_DIR"
-  sha256sum "$(basename "$IMAGE").xz" > "$(basename "$IMAGE").xz.sha256"
-)
-{
-  printf 'Product: Aither OS\n'
-  printf 'Target: ASUS Chromebook C201PA (RK3288 / ARMv7 / Debian armhf)\n'
-  printf 'Recipe: %s\n' "$RECIPE"
-  printf 'Built: %s\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
-  printf 'Host: %s %s\n' "$(uname -s)" "$(uname -m)"
-  printf 'Source: %s\n' "$ROOT"
-  printf 'Image: %s\n' "$(basename "$IMAGE").xz"
-} > "$DIST_DIR/build-info.txt"
-log "Build complete"
-printf '\nImage:   %s\nChecksum: %s\nDetails:  %s\n' "$IMAGE.xz" "$IMAGE.xz.sha256" "$DIST_DIR/build-info.txt"
-printf 'Flash the .img.xz file with balenaEtcher. Do not copy it onto the USB as a normal file.\n'
-* ]] || fail "Could not create the first-boot password hash."
-  python3 - "$BOOT2DEB_DIR/base.toml" "$password_hash" <<'PY'
-import pathlib, re, sys
+# Automatic local login uses this account password only for sudo/admin checks.
+# The password itself is never written to the repository or build log; only its
+# SHA-512-crypt hash is stored in the temporary boot2deb config and image shadow.
+[[ -n "${AITHER_OS_PASSWORD:-}" ]] || fail "Set the AITHER_OS_PASSWORD environment variable (or GitHub Actions secret)."
+[[ "${#AITHER_OS_PASSWORD}" -ge 12 ]] || fail "AITHER_OS_PASSWORD must be at least 12 characters."
+password_hash="$(printf '%s' "$AITHER_OS_PASSWORD" | openssl passwd -6 -stdin)"
+[[ "$password_hash" == '$6$'* ]] || fail "Could not create the initial account password hash."
+export AITHER_PASSWORD_HASH="$password_hash"
+python3 - "$BOOT2DEB_DIR/base.toml" <<'PY'
+import os, pathlib, re, sys
 path = pathlib.Path(sys.argv[1])
-hashed = sys.argv[2]
 config = path.read_text(encoding="utf-8")
-updated, count = re.subn(
-    r'(?m)^first_boot_password\s*=\s*"generated"\s*
-cargo install --locked --path "$BOOT2DEB_DIR/crates/cli" --root "$TOOL_ROOT" --force
-export PATH="$BIN_DIR:$PATH"
-command -v boot2deb >/dev/null || fail "boot2deb did not install correctly."
-
-log "Running build-host preflight"
-boot2deb --root "$BOOT2DEB_DIR" doctor "$RECIPE"
-log "Building the Debian ARMv7 base image"
-CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" boot2deb --root "$BOOT2DEB_DIR" build "$RECIPE"
-log "Applying the Aither OS overlay and assembling the disk image"
-rm -f "$IMAGE" "$IMAGE.xz" "$IMAGE.xz.sha256" "$DIST_DIR/build-info.txt"
-boot2deb --root "$BOOT2DEB_DIR" press "$RECIPE" "$IMAGE" --copy-tree "$ROOT/overlay" --embed-image
-[[ -s "$IMAGE" ]] || fail "boot2deb completed without creating the expected image: $IMAGE"
-log "Compressing the image"
-xz -T0 -6 "$IMAGE"
-(
-  cd "$DIST_DIR"
-  sha256sum "$(basename "$IMAGE").xz" > "$(basename "$IMAGE").xz.sha256"
-)
-{
-  printf 'Product: Aither OS\n'
-  printf 'Target: ASUS Chromebook C201PA (RK3288 / ARMv7 / Debian armhf)\n'
-  printf 'Recipe: %s\n' "$RECIPE"
-  printf 'Built: %s\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
-  printf 'Host: %s %s\n' "$(uname -s)" "$(uname -m)"
-  printf 'Source: %s\n' "$ROOT"
-  printf 'Image: %s\n' "$(basename "$IMAGE").xz"
-} > "$DIST_DIR/build-info.txt"
-log "Build complete"
-printf '\nImage:   %s\nChecksum: %s\nDetails:  %s\n' "$IMAGE.xz" "$IMAGE.xz.sha256" "$DIST_DIR/build-info.txt"
-printf 'Flash the .img.xz file with balenaEtcher. Do not copy it onto the USB as a normal file.\n'
-,
-    'first_boot_password = "supplied"',
-    config,
-    count=1,
-)
-if count != 1:
-    raise SystemExit("Could not safely locate boot2deb's first_boot_password setting.")
-if re.search(r'(?m)^first_boot_password_hash\s*=', updated):
-    raise SystemExit("A first_boot_password_hash setting already exists; refusing to duplicate it.")
-path.write_text(updated.rstrip() + '\n\nfirst_boot_password_hash = "' + hashed + '"\n', encoding="utf-8")
+hashed = os.environ["AITHER_PASSWORD_HASH"]
+def replace_one(text, pattern, replacement, description):
+    updated, count = re.subn(pattern, replacement, text, count=1, flags=re.M)
+    if count != 1:
+        raise SystemExit(f"Could not safely configure boot2deb setting: {description}")
+    return updated
+config = replace_one(config, r'^first_boot_password\s*=\s*"[^"]*"\s*$', 'first_boot_password = "supplied"', "first_boot_password")
+config = replace_one(config, r'^first_boot_password_expire\s*=\s*(?:true|false)\s*$', 'first_boot_password_expire = false', "first_boot_password_expire")
+config = re.sub(r'^first_boot_password_hash\s*=.*\n?', '', config, flags=re.M)
+anchor = 'first_boot_password = "supplied"'
+config = config.replace(anchor, anchor + '\nfirst_boot_password_hash = "' + hashed + '"', 1)
+path.write_text(config.rstrip() + '\n', encoding="utf-8")
 PY
-  unset AITHER_OS_PASSWORD password_hash
-  log "Configured the supplied first-boot password (hash only)."
-fi
+unset AITHER_OS_PASSWORD AITHER_PASSWORD_HASH password_hash
+log "Configured the initial account password securely; automatic startup login will not ask for it."
 
 log "Compiling boot2deb (first run can take several minutes)"
 cargo install --locked --path "$BOOT2DEB_DIR/crates/cli" --root "$TOOL_ROOT" --force
