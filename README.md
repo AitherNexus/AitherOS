@@ -22,7 +22,7 @@ The first image is a minimal Debian base with an Aither desktop installer. Conne
 
 ```sh
 sudo nmtui
-sudo aither-install-desktop
+sudo bash /usr/local/sbin/aither-install-desktop
 ```
 
 The installer adds the XFCE desktop, LightDM, Thunar, terminal, browser, fonts and Aither branding. This staged approach keeps the initial ARM image build small while the desktop is developed.
