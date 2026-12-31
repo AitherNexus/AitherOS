@@ -1,0 +1,5 @@
+#!/usr/bin/env python3
+"""Open Aither AI in the system browser."""
+import subprocess,sys
+url="https://aitherai.pages.dev"
+subprocess.Popen(["firefox-esr","--new-window",url])
