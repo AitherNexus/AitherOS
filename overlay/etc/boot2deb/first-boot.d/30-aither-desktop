@@ -16,7 +16,8 @@ if command -v usermod >/dev/null 2>&1; then
     usermod -aG sudo debian || true
 fi
 
-# Register Aither's package file types for Thunar and other desktop apps.
+# Prepare the Aither package handler and register its file types.
+chmod 0755 /usr/local/bin/aither-open-file
 if command -v update-mime-database >/dev/null 2>&1; then
     update-mime-database /usr/share/mime || true
 fi
