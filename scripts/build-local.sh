@@ -74,6 +74,107 @@ PY
 unset AITHER_OS_PASSWORD AITHER_PASSWORD_HASH password_hash
 log "Configured the initial account password securely; automatic startup login will not ask for it."
 
+log "Increasing the C201 image capacity for the expanded desktop"
+python3 - "$BOOT2DEB_DIR/base.toml" <<'PY'
+import pathlib, re, sys
+path = pathlib.Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+updated, count = re.subn(r'(?m)^image_size\\s*=\\s*"[^"]+"\\s*python3 - "$BOOT2DEB_DIR/base.toml" <<'PY'
+import pathlib, re, sys
+path = pathlib.Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+packages = [
+    "xserver-xorg", "xserver-xorg-video-fbdev",
+    "xserver-xorg-input-libinput",
+    "xfce4", "xfce4-goodies", "lightdm", "lightdm-gtk-greeter",
+    "thunar", "thunar-archive-plugin", "file-roller", "xfce4-terminal",
+    "network-manager", "dbus-x11", "sudo", "adb",
+    "firefox-esr", "fonts-inter", "fonts-noto-core", "fonts-font-awesome",
+    "papirus-icon-theme", "adwaita-icon-theme", "desktop-base",
+    "polkitd", "python3-tk", "python3-qrcode",
+    "python3-pil", "iso-codes", "tzdata", "mtpaint", "ristretto",
+    "xfce4-screenshooter", "galculator", "orage", "mousepad",
+    "pocketsphinx", "pocketsphinx-en-us", "alsa-utils", "sox",
+    "libsox-fmt-all", "espeak-ng", "brightnessctl", "xdotool", "rofi",
+]
+match = re.search(r"(?m)^packages\s*=\s*\[", text)
+if not match:
+    raise SystemExit("Could not find the boot2deb base packages list.")
+end = text.find("\n]", match.end())
+if end < 0:
+    raise SystemExit("Could not find the end of the boot2deb base packages list.")
+block = text[match.end():end]
+existing = set(re.findall(r'"([^"]+)"', block))
+additions = [name for name in packages if name not in existing]
+if additions:
+    rendered = "".join(f'    "{name}",\n' for name in additions)
+    text = text[:end] + "\n" + rendered.rstrip("\n") + text[end:]
+path.write_text(text, encoding="utf-8")
+print(f"Added {len(additions)} graphical desktop packages to boot2deb.")
+PY
+
+test -x "$ROOT/overlay/etc/boot2deb/first-boot.d/30-aither-desktop" || fail "The Aither desktop first-boot hook is missing or not executable."
+sh -n "$ROOT/overlay/etc/boot2deb/first-boot.d/30-aither-desktop"
+test -f "$ROOT/overlay/etc/lightdm/lightdm.conf.d/50-aither-autologin.conf" || fail "LightDM automatic-login configuration is missing."
+test -f "$ROOT/overlay/etc/xdg/autostart/aither-home.desktop" || fail "Aither Home autostart entry is missing."
+test -f "$ROOT/overlay/etc/xdg/autostart/aither-voice.desktop" || fail "Aither Voice autostart entry is missing."
+test -f "$ROOT/overlay/etc/xdg/autostart/aither-keyboard.desktop" || fail "Aither keyboard autostart entry is missing."
+test -f "$ROOT/overlay/usr/local/bin/aither-keyboard-setup" || fail "Aither keyboard shortcut setup is missing."
+test -f "$ROOT/overlay/usr/local/bin/aither-open-file" || fail "Aither package handler is missing."
+test -f "$ROOT/overlay/usr/share/applications/aither-package-handler.desktop" || fail "Aither package handler desktop entry is missing."
+test -f "$ROOT/overlay/usr/share/mime/packages/aither-apps.xml" || fail "Aither package MIME definitions are missing."
+test -f "$ROOT/overlay/etc/xdg/mimeapps.list" || fail "Aither package MIME associations are missing."
+python3 - "$ROOT/overlay/usr/local/bin/aither-open-file" <<'PY'
+import pathlib, sys
+compile(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"), sys.argv[1], "exec")
+print("Validated the Aither application package handler.")
+PY
+test -f "$ROOT/overlay/etc/systemd/logind.conf.d/50-aither-power-key.conf" || fail "Aither power-key configuration is missing."
+sh -n "$ROOT/overlay/usr/local/bin/aither-keyboard-setup"
+
+log "Increasing ext4 inode capacity for the desktop root filesystem"
+python3 "$ROOT/scripts/patch-boot2deb-inode-density.py" "$BOOT2DEB_DIR/crates/engine/src/image/ext4.rs"
+
+log "Compiling boot2deb (first run can take several minutes)"
+cargo install --locked --path "$BOOT2DEB_DIR/crates/cli" --root "$TOOL_ROOT" --force
+export PATH="$BIN_DIR:$PATH"
+command -v boot2deb >/dev/null || fail "boot2deb did not install correctly."
+
+log "Resolving the expanded desktop package set and refreshing the recipe lock"
+boot2deb --root "$BOOT2DEB_DIR" update "$RECIPE"
+log "Running build-host preflight"
+boot2deb --root "$BOOT2DEB_DIR" doctor "$RECIPE"
+log "Building the Debian ARMv7 base image"
+CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" boot2deb --root "$BOOT2DEB_DIR" build "$RECIPE"
+log "Applying the Aither OS overlay and assembling the disk image"
+rm -f "$IMAGE" "$IMAGE.xz" "$IMAGE.xz.sha256" "$DIST_DIR/build-info.txt"
+boot2deb --root "$BOOT2DEB_DIR" press "$RECIPE" "$IMAGE" --copy-tree "$ROOT/overlay" --embed-image
+[[ -s "$IMAGE" ]] || fail "boot2deb completed without creating the expected image: $IMAGE"
+log "Compressing the image"
+xz -T0 -6 "$IMAGE"
+(
+  cd "$DIST_DIR"
+  sha256sum "$(basename "$IMAGE").xz" > "$(basename "$IMAGE").xz.sha256"
+)
+{
+  printf 'Product: Aither OS\n'
+  printf 'Target: ASUS Chromebook C201PA (RK3288 / ARMv7 / Debian armhf)\n'
+  printf 'Recipe: %s\n' "$RECIPE"
+  printf 'Built: %s\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+  printf 'Host: %s %s\n' "$(uname -s)" "$(uname -m)"
+  printf 'Source: %s\n' "$ROOT"
+  printf 'Image: %s\n' "$(basename "$IMAGE").xz"
+} > "$DIST_DIR/build-info.txt"
+log "Build complete"
+printf '\nImage:   %s\nChecksum: %s\nDetails:  %s\n' "$IMAGE.xz" "$IMAGE.xz.sha256" "$DIST_DIR/build-info.txt"
+printf 'Flash the .img.xz file with balenaEtcher. Do not copy it onto the USB as a normal file.\n'
+, 'image_size     = "3G"', text, count=1)
+if count != 1:
+    raise SystemExit("Could not safely set the boot2deb base image_size to 3G.")
+path.write_text(updated, encoding="utf-8")
+print("Configured a 3 GiB disk image to leave room for the XFCE desktop and system packages.")
+PY
+
 log "Adding the Aither graphical desktop to the image package set"
 python3 - "$BOOT2DEB_DIR/base.toml" <<'PY'
 import pathlib, re, sys
