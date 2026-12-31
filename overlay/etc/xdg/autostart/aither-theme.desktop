@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Aither Appearance
+Comment=Apply your saved Aither theme
+Exec=/usr/local/bin/aither-apply-theme
+OnlyShowIn=XFCE;
+X-GNOME-Autostart-enabled=true
