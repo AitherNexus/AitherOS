@@ -191,6 +191,7 @@ class AitherVoice:
             )
             if audio.stdout:
                 audio.stdout.close()
+            self.wake_process = decoder
             for line in decoder.stdout:
                 if not self.wake_enabled:
                     break
@@ -312,7 +313,7 @@ class AitherVoice:
                 first = False
                 self.ui(self.append, "You", heard, "user")
                 lowered = heard.lower()
-                if "goodbye aither" in lowered or "stop listening" in lowered or lowered.strip() == "goodbye":
+                if any(phrase in lowered for phrase in ("goodbye aither", "goodbye either", "goodbye ether", "stop listening")) or lowered.strip() == "goodbye":
                     self.ui(self.append, "Aither", "Goodbye. I'll be here when you need me.", "assistant")
                     self.ui(self.set_status, "Voice conversation ended.")
                     break
