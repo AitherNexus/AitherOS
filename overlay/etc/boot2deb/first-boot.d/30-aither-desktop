@@ -16,6 +16,11 @@ if command -v usermod >/dev/null 2>&1; then
     usermod -aG sudo debian || true
 fi
 
+# Register Aither's package file types for Thunar and other desktop apps.
+if command -v update-mime-database >/dev/null 2>&1; then
+    update-mime-database /usr/share/mime || true
+fi
+
 systemctl set-default graphical.target
 systemctl enable lightdm.service
 if systemctl list-unit-files NetworkManager.service --no-legend 2>/dev/null | grep -q NetworkManager.service; then
