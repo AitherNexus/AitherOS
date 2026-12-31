@@ -29,7 +29,7 @@ bind_key "XF86MonBrightnessUp" "brightnessctl set 5%+"
 bind_key "XF86AudioMute" "sh -c 'pactl set-sink-mute @DEFAULT_SINK@ toggle 2>/dev/null || amixer -q sset Master toggle'"
 bind_key "XF86AudioLowerVolume" "sh -c 'pactl set-sink-volume @DEFAULT_SINK@ -5% 2>/dev/null || amixer -q sset Master 5%-'"
 bind_key "XF86AudioRaiseVolume" "sh -c 'pactl set-sink-volume @DEFAULT_SINK@ +5% 2>/dev/null || amixer -q sset Master 5%+'"
-bind_key "XF86PowerOff" "xfce4-session-logout --halt"
+bind_key "XF86PowerOff" "xfce4-session-logout --prompt"
 
 # Familiar desktop shortcuts. XFCE keeps its standard Alt+Tab and Alt+F4
 # behavior; these add common launcher, file, terminal, and lock shortcuts.
@@ -40,6 +40,5 @@ bind_key "<Super>d" "xfdesktop --show-desktop"
 bind_key "<Super>l" "xflock4"
 bind_key "<Super>space" "/usr/local/bin/aither-home"
 bind_key "<Primary><Alt>Delete" "xfce4-taskmanager"
-bind_key "<Alt>F2" "xfce4-appfinder --collapsed"
 
 printf '[Aither keyboard] Chromebook controls and desktop shortcuts configured.\n'
