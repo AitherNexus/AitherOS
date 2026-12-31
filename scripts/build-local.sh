@@ -78,7 +78,7 @@ path = pathlib.Path(sys.argv[1])
 text = path.read_text(encoding="utf-8")
 packages = [
     "xserver-xorg", "xserver-xorg-video-fbdev",
-    "xserver-xorg-video-modesetting", "xserver-xorg-input-libinput",
+    "xserver-xorg-input-libinput",
     "xfce4", "xfce4-goodies", "lightdm", "lightdm-gtk-greeter",
     "thunar", "thunar-archive-plugin", "file-roller", "xfce4-terminal",
     "network-manager", "network-manager-gnome", "dbus-x11",
