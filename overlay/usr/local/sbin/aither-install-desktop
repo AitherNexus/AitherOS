@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+if [[ "${EUID}" -ne 0 ]]; then
+  echo "Please run this command with sudo: sudo aither-install-desktop"
+  exit 1
+fi
+
+export DEBIAN_FRONTEND=noninteractive
+
+echo "Aither OS desktop setup"
+echo "This installs XFCE and its desktop components from Debian."
+echo "Make sure Wi-Fi is connected before continuing."
+if ! getent hosts deb.debian.org >/dev/null 2>&1; then
+  echo "No network connection detected."
+  echo "Connect using: sudo nmtui"
+  exit 1
+fi
+
+apt-get update
+apt-get install -y --no-install-recommends \
+  xfce4 xfce4-goodies lightdm lightdm-gtk-greeter \
+  thunar thunar-archive-plugin file-roller \
+  xfce4-terminal network-manager-gnome \
+  firefox-esr \
+  fonts-inter fonts-noto-core papirus-icon-theme \
+  desktop-base policykit-1-gnome
+
+install -d -m 0755 /usr/share/backgrounds/aither
+if [[ -f /usr/share/backgrounds/aither/aither-default.svg ]]; then
+  true
+fi
+
+if command -v update-alternatives >/dev/null 2>&1; then
+  update-alternatives --set x-session-manager /usr/bin/startxfce4 || true
+fi
+
+systemctl enable lightdm
+systemctl set-default graphical.target
+
+echo
+echo "Aither OS desktop packages are installed."
+echo "The computer will start the graphical desktop on the next boot."
+echo "Run: sudo reboot"
