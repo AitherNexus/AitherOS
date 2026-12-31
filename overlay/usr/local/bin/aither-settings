@@ -17,7 +17,7 @@ def current():
 def apply(mode):
     config=__import__("pathlib").Path.home()/".config/aither/theme"
     config.parent.mkdir(parents=True,exist_ok=True)
-    config.write_text(mode+"\\n",encoding="utf-8")
+    config.write_text(mode+"\n",encoding="utf-8")
     theme="Adwaita-dark" if mode=="dark" else "Adwaita"
     icon="Papirus-Dark" if mode=="dark" else "Papirus"
     commands=[
