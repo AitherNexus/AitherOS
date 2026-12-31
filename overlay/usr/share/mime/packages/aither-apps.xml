@@ -8,6 +8,10 @@
     <comment>Android application package</comment>
     <glob pattern="*.apk"/>
   </mime-type>
+  <mime-type type="application/x-aither-run-installer">
+    <comment>Run installer</comment>
+    <glob pattern="*.run"/>
+  </mime-type>
   <mime-type type="application/x-aither-appimage">
     <comment>AppImage application</comment>
     <glob pattern="*.AppImage"/>
