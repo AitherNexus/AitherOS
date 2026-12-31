@@ -15,6 +15,7 @@ systemctl set-default graphical.target
 systemctl enable lightdm.service
 if systemctl list-unit-files NetworkManager.service --no-legend 2>/dev/null | grep -q NetworkManager.service; then
     systemctl enable NetworkManager.service
+    systemctl start NetworkManager.service || true
 fi
 systemctl disable dhcpcd.service 2>/dev/null || true
 
