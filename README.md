@@ -25,7 +25,11 @@ sudo nmtui
 sudo bash /usr/local/sbin/aither-install-desktop
 ```
 
-The desktop installer adds XFCE, LightDM, Thunar, Firefox ESR (shown in the app menu as **Aither Browser**), Aither Settings, fonts, and the Aither first-run setup. Aither Settings provides light and dark appearance choices; light is the intended default. The installer also creates a restricted local `guest` profile without administrator privileges. The guest profile is created but passwordless guest-session switching on the LightDM login screen is not yet wired up. The selected country and time zone are saved locally in /etc/aither/region.conf, and the system time zone is applied.
+The desktop installer adds XFCE, LightDM, Thunar, Firefox ESR (shown as **Aither Browser**), Aither Home, Aither Settings, and a collection of desktop apps: Files, Browser, Notes, Photos, Paint, Screenshots, Clock, Calculator, Calendar, Text Editor, Terminal, and Aither AI. Aither Home provides a searchable app grid. Notes are stored locally in the user's Documents folder. Light mode is applied by default, and the Settings app can switch to a saved dark theme.
+
+The first-run wizard guides the user through country/time-zone selection, Aither Account connection using a provider-specific QR code, and creation of a local Linux account with a PIN or password. QR approval uses the Aither Sign In service and requires the Render API and GitLab Pages deployments to be current. The local Linux credential remains available for offline login. The installer also creates a restricted guest profile without administrator privileges; a passwordless guest-session choice on the LightDM login screen is not yet enabled. The selected country and time zone are saved locally in /etc/aither/region.conf, and the system time zone is applied.
+
+The Aither Account QR flow validates the signed-in Supabase user and returns the verified account identity to the setup wizard. It does not transmit a Linux password or store OAuth access/refresh tokens on the Chromebook. The current pairing API stores pending pair requests in process memory, so a Render restart expires active QR requests and this initial implementation is intended for a single API instance.
 
 ## Safety
 
