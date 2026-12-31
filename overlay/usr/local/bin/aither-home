@@ -1,46 +1,204 @@
 #!/usr/bin/env python3
-"""Aither OS application launcher."""
-import subprocess, tkinter as tk
-BG="#f7f5ff"; FG="#211a35"; PURPLE="#7654d6"
-APPS=[
-("Files","\uf07b","thunar"),("Browser","\uf0ac","firefox-esr"),("Notes","\uf249","/usr/local/bin/aither-notes"),
-("Photos","\uf03e","ristretto"),("Paint","\uf1fc","mtpaint"),("Screenshots","\uf030","xfce4-screenshooter"),
-("Clock","\uf017","/usr/local/bin/aither-clock"),("Settings","\uf013","/usr/local/bin/aither-settings"),
-("Aither AI","\uf0d0","/usr/local/bin/aither-ai"),("Terminal","\uf120","xfce4-terminal"),
-("Calculator","\uf1ec","galculator"),("Calendar","\uf073","orage"),("Text Editor","\uf15c","mousepad"),
+"""Responsive Aither OS application launcher.
+
+Designed for small ARM devices: uses only Python's standard Tkinter library.
+"""
+import os
+import shutil
+import subprocess
+import tkinter as tk
+from tkinter import messagebox
+
+BG = "#f7f5ff"
+FG = "#211a35"
+PURPLE = "#7654d6"
+MUTED = "#716981"
+CARD = "#ffffff"
+BORDER = "#e8e2f1"
+
+# Commands are argument lists (never shell strings), so paths and arguments
+# remain safe and work correctly when they contain spaces.
+APPS = [
+    ("Files", "\uf07b", ["thunar"]),
+    ("Aither Browser", "\uf0ac", ["firefox-esr"]),
+    ("Notes", "\uf249", ["/usr/local/bin/aither-notes"]),
+    ("Photos", "\uf03e", ["ristretto"]),
+    ("Paint", "\uf1fc", ["mtpaint"]),
+    ("Screenshots", "\uf030", ["xfce4-screenshooter"]),
+    ("Clock", "\uf017", ["/usr/local/bin/aither-clock"]),
+    ("Settings", "\uf013", ["/usr/local/bin/aither-settings"]),
+    ("Aither AI", "\uf0d0", ["/usr/local/bin/aither-ai"]),
+    ("Terminal", "\uf120", ["xfce4-terminal"]),
+    ("Calculator", "\uf1ec", ["galculator"]),
+    ("Calendar", "\uf073", ["orage"]),
+    ("Text Editor", "\uf15c", ["mousepad"]),
 ]
-def launch(command):
- try: subprocess.Popen(command.split() if command.startswith("/") else [command])
- except Exception as exc: tk.messagebox.showerror("Aither OS",str(exc))
+
+
+class AitherHome:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("Aither Home")
+        self.root.geometry("760x620")
+        self.root.minsize(480, 420)
+        self.root.configure(bg=BG)
+        self.cards = []
+        self.visible_apps = []
+
+        header = tk.Frame(root, bg=BG)
+        header.pack(fill="x", padx=26, pady=(22, 12))
+        mark = tk.Label(
+            header, text="A", font=("Inter", 23, "bold"),
+            bg=PURPLE, fg="white", width=2, height=1,
+        )
+        mark.pack(side="left", padx=(0, 12))
+        heading = tk.Frame(header, bg=BG)
+        heading.pack(side="left", fill="x", expand=True)
+        tk.Label(
+            heading, text="Aither Home", font=("Inter", 22, "bold"),
+            bg=BG, fg=FG,
+        ).pack(anchor="w")
+        tk.Label(
+            heading, text="Your apps, all in one place.",
+            font=("Inter", 10), bg=BG, fg=MUTED,
+        ).pack(anchor="w")
+
+        search_wrap = tk.Frame(root, bg=BG)
+        search_wrap.pack(fill="x", padx=26, pady=(2, 12))
+        tk.Label(
+            search_wrap, text="\uf002", font=("FontAwesome", 12),
+            bg="white", fg=MUTED, padx=12,
+        ).pack(side="left", fill="y")
+        self.query = tk.StringVar()
+        self.search = tk.Entry(
+            search_wrap, textvariable=self.query, font=("Inter", 11),
+            relief="flat", bd=0, bg="white", fg=FG, insertbackground=FG,
+        )
+        self.search.pack(side="left", fill="x", expand=True, ipady=11, padx=(0, 8))
+        self.search.bind("<Return>", self.launch_first)
+        self.search.bind("<Escape>", self.clear_search)
+        self.query.trace_add("write", self.filter_apps)
+
+        # Scrollable app area keeps the launcher usable on small displays.
+        body = tk.Frame(root, bg=BG)
+        body.pack(fill="both", expand=True, padx=20, pady=(0, 4))
+        self.canvas = tk.Canvas(body, bg=BG, highlightthickness=0, bd=0)
+        scrollbar = tk.Scrollbar(body, orient="vertical", command=self.canvas.yview)
+        self.canvas.configure(yscrollcommand=scrollbar.set)
+        scrollbar.pack(side="right", fill="y")
+        self.canvas.pack(side="left", fill="both", expand=True)
+        self.grid_frame = tk.Frame(self.canvas, bg=BG)
+        self.window_id = self.canvas.create_window(
+            (0, 0), window=self.grid_frame, anchor="nw"
+        )
+        self.grid_frame.bind("<Configure>", self.update_scroll_region)
+        self.canvas.bind("<Configure>", self.resize_grid)
+        self.canvas.bind_all("<MouseWheel>", self.mousewheel)
+        self.canvas.bind_all("<Button-4>", lambda _e: self.canvas.yview_scroll(-1, "units"))
+        self.canvas.bind_all("<Button-5>", lambda _e: self.canvas.yview_scroll(1, "units"))
+
+        self.status = tk.Label(
+            root, text="Aither OS  •  Select an app to open it",
+            font=("Inter", 9), bg=BG, fg="#8a8298",
+        )
+        self.status.pack(pady=(4, 14))
+        self.render_apps(APPS)
+        root.bind("<Control-k>", lambda _e: self.search.focus_set())
+        root.bind("<Control-K>", lambda _e: self.search.focus_set())
+
+    def update_scroll_region(self, _event=None):
+        self.canvas.configure(scrollregion=self.canvas.bbox("all"))
+
+    def resize_grid(self, event):
+        self.canvas.itemconfigure(self.window_id, width=event.width)
+        self.render_apps(self.visible_apps)
+
+    def mousewheel(self, event):
+        if event.delta:
+            self.canvas.yview_scroll(-1 if event.delta > 0 else 1, "units")
+
+    def render_apps(self, apps):
+        for child in self.grid_frame.winfo_children():
+            child.destroy()
+        self.cards = []
+        self.visible_apps = apps
+        width = max(self.canvas.winfo_width(), 320)
+        columns = max(2, min(5, width // 138))
+        for index, (name, icon, command) in enumerate(apps):
+            card = tk.Frame(
+                self.grid_frame, bg=CARD, highlightthickness=1,
+                highlightbackground=BORDER,
+            )
+            card.grid(
+                row=index // columns, column=index % columns,
+                sticky="nsew", padx=6, pady=6,
+            )
+            launch = lambda cmd=command, title=name: self.open_app(title, cmd)
+            icon_button = tk.Button(
+                card, text=icon, font=("FontAwesome", 22),
+                fg=PURPLE, bg="#f1ecff", activebackground="#e8deff",
+                activeforeground=PURPLE, relief="flat", bd=0,
+                width=4, height=2, command=launch, cursor="hand2",
+            )
+            icon_button.pack(pady=(13, 6))
+            name_button = tk.Button(
+                card, text=name, font=("Inter", 9, "bold"),
+                fg=FG, bg=CARD, activebackground="#f8f6fc",
+                activeforeground=FG, relief="flat", bd=0,
+                command=launch, cursor="hand2", wraplength=120,
+            )
+            name_button.pack(fill="x", padx=4, pady=(0, 12))
+            self.cards.append(card)
+        for column in range(columns):
+            self.grid_frame.grid_columnconfigure(column, weight=1, uniform="apps")
+        self.update_scroll_region()
+
+    def filter_apps(self, *_):
+        query = self.query.get().strip().casefold()
+        matches = [app for app in APPS if query in app[0].casefold()]
+        self.render_apps(matches)
+        if matches:
+            self.status.configure(text=f"{len(matches)} app" + ("" if len(matches) == 1 else "s") + " found")
+        else:
+            self.status.configure(text="No apps found. Try a different search.")
+
+    def open_app(self, name, command):
+        executable = command[0]
+        available = (
+            shutil.which(executable) is not None
+            if not executable.startswith("/")
+            else os.path.isfile(executable)
+        )
+        if not available:
+            messagebox.showerror(
+                "Aither OS",
+                f"{name} is not installed or could not be found.\n\n"
+                "Connect to Wi-Fi and run the Aither desktop installer again.",
+                parent=self.root,
+            )
+            return
+        try:
+            subprocess.Popen(command, start_new_session=True)
+            self.status.configure(text=f"Opening {name}…")
+        except OSError as exc:
+            messagebox.showerror("Aither OS", f"Could not open {name}:\n{exc}", parent=self.root)
+
+    def launch_first(self, _event=None):
+        if self.visible_apps:
+            name, _icon, command = self.visible_apps[0]
+            self.open_app(name, command)
+        return "break"
+
+    def clear_search(self, _event=None):
+        self.query.set("")
+        return "break"
+
+
 def main():
- root=tk.Tk();root.title("Aither Home");root.geometry("760x590");root.minsize(520,440);root.configure(bg=BG)
- top=tk.Frame(root,bg=BG);top.pack(fill="x",padx=30,pady=(28,12))
- tk.Label(top,text="A",font=("Inter",27,"bold"),bg=PURPLE,fg="white",width=2,height=1).pack(side="left",padx=(0,13))
- title=tk.Frame(top,bg=BG);title.pack(side="left")
- tk.Label(title,text="Aither OS",font=("Inter",23,"bold"),bg=BG,fg=FG).pack(anchor="w")
- tk.Label(title,text="Everything you need, in one place.",font=("Inter",10),bg=BG,fg="#716981").pack(anchor="w")
- search=tk.StringVar()
- entry=tk.Entry(root,textvariable=search,font=("Inter",12),relief="flat",bg="white",fg=FG);entry.pack(fill="x",padx=30,pady=(8,18),ipady=10)
- area=tk.Frame(root,bg=BG);area.pack(fill="both",expand=True,padx=26,pady=4)
- buttons=[]
- for i,(name,icon,command) in enumerate(APPS):
-  card=tk.Frame(area,bg="white",highlightthickness=1,highlightbackground="#e8e2f1")
-  card.grid(row=i//4,column=i%4,sticky="nsew",padx=6,pady=6)
-  btn=tk.Button(card,text=icon.upper(),font=("FontAwesome",23),fg=PURPLE,bg="#f1ecff",activebackground="#e8deff",relief="flat",width=4,height=2,command=lambda c=command:launch(c))
-  btn.pack(pady=(14,7))
-  label=tk.Button(card,text=name,font=("Inter",10,"bold"),fg=FG,bg="white",activebackground="white",relief="flat",command=lambda c=command:launch(c))
-  label.pack(pady=(0,12))
-  buttons.append((name,card))
- for c in range(4):area.grid_columnconfigure(c,weight=1,uniform="apps")
- for r in range((len(APPS)+3)//4):area.grid_rowconfigure(r,weight=1,uniform="apps")
- def filter_apps(*_):
-  q=search.get().casefold()
-  for name,card in buttons:
-   if q in name.casefold():card.grid()
-   else:card.grid_remove()
- search.trace_add("write",filter_apps)
- tk.Label(root,text="Aither OS  •  Your desktop, your way",font=("Inter",9),fg="#8a8298",bg=BG).pack(pady=(0,18))
- root.mainloop()
-if __name__=="__main__":
- import tkinter.messagebox
- main()
+    root = tk.Tk()
+    AitherHome(root)
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    main()
