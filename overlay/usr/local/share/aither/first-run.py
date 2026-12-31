@@ -52,6 +52,7 @@ def main():
   frame.pack(fill="both",expand=True)
   status.config(text="")
  def region_page():
+  for w in footer.winfo_children():w.destroy()
   heading.config(text="Set your region");subtitle.config(text="Choose your country and time zone.")
   label(region,"Country");country=combo(region,[n for n,_ in countries]);country.pack(fill="x",ipady=7,pady=(6,16))
   label(region,"Time zone");zone=combo(region,[]);zone.pack(fill="x",ipady=7,pady=(6,8))
@@ -72,6 +73,7 @@ def main():
   tk.Button(footer,text="Continue",command=continue_region,bg=PURPLE,fg="white",relief="flat",font=("Inter",11,"bold"),padx=24,pady=10).pack(side="right")
   show(region)
  def account_page():
+  for w in footer.winfo_children():w.destroy()
   heading.config(text="Create your account");subtitle.config(text="Connect your Aither Account, then create this computer's local sign-in.")
   for w in account.winfo_children():w.destroy()
   label(account,"Full name");full=tk.Entry(account,font=("Inter",12),relief="flat",bg="white",fg=FG);full.pack(fill="x",ipady=8,pady=(5,11))
