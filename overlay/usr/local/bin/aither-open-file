@@ -112,13 +112,10 @@ def open_file(path, root):
             f"Run {path.name}? Only run scripts from sources you trust.",
             parent=root):
             return
-        if suffix == ".sh":
-            subprocess.Popen(
-                ["xfce4-terminal", "--execute", "/bin/sh", str(path)],
-                cwd=str(path.parent), start_new_session=True)
-        else:
-            path.chmod(path.stat().st_mode | 0o111)
-            subprocess.Popen([str(path)], cwd=str(path.parent), start_new_session=True)
+        path.chmod(path.stat().st_mode | 0o111)
+        subprocess.Popen(
+            ["xfce4-terminal", "--execute", str(path)],
+            cwd=str(path.parent), start_new_session=True)
         return
 
     subprocess.Popen(["thunar", str(path)], start_new_session=True)
