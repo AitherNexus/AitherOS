@@ -47,12 +47,12 @@ export PATH="$BIN_DIR:$PATH"
 command -v boot2deb >/dev/null || fail "boot2deb did not install correctly."
 
 log "Running build-host preflight"
-boot2deb doctor "$RECIPE"
+boot2deb --root "$BOOT2DEB_DIR" doctor "$RECIPE"
 log "Building the Debian ARMv7 base image"
-CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" boot2deb build "$RECIPE"
+CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" boot2deb --root "$BOOT2DEB_DIR" build "$RECIPE"
 log "Applying the Aither OS overlay and assembling the disk image"
 rm -f "$IMAGE" "$IMAGE.xz" "$IMAGE.xz.sha256" "$DIST_DIR/build-info.txt"
-boot2deb press "$RECIPE" "$IMAGE" --copy-tree "$ROOT/overlay" --embed-image
+boot2deb --root "$BOOT2DEB_DIR" press "$RECIPE" "$IMAGE" --copy-tree "$ROOT/overlay" --embed-image
 [[ -s "$IMAGE" ]] || fail "boot2deb completed without creating the expected image: $IMAGE"
 log "Compressing the image"
 xz -T0 -6 "$IMAGE"
