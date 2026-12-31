@@ -32,9 +32,9 @@ def main():
   qr=qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M,box_size=7,border=3);qr.add_data(url);qr.make(fit=True)
   image=qr.make_image(fill_color="#241b39",back_color="white").convert("RGB")
   photo=ImageTk.PhotoImage(image.resize((255,255)));qr_label.configure(image=photo);qr_label.image=photo
-  status.config(text="Scan the "+provider.title()+" QR code with your phone. Waiting for approval…",fg="#716981")
- for provider in ["google","github","gitlab","cloudflare"]:
-  tk.Button(buttons,text=provider.title(),command=lambda p=provider:show_qr(p),bg="#eee8ff",fg=PURPLE,relief="flat",font=("Inter",9,"bold"),padx=12,pady=7).pack(side="left",padx=3)
+  status.config(text="Scan the "+({"custom:cloudflare":"Cloudflare"}.get(provider,provider.title()))+" QR code with your phone. Waiting for approval…",fg="#716981")
+ for provider,label in [("google","Google"),("github","GitHub"),("gitlab","GitLab"),("custom:cloudflare","Cloudflare")]:
+  tk.Button(buttons,text=label,command=lambda p=provider:show_qr(p),bg="#eee8ff",fg=PURPLE,relief="flat",font=("Inter",9,"bold"),padx=12,pady=7).pack(side="left",padx=3)
  def cancel():
   state["closed"]=True
   try:call("/device/pair/cancel",{"pair_id":pair_id,"device_secret":secret})
