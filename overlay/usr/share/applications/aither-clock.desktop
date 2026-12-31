@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Aither Clock
+Comment=View the time and date
+Exec=/usr/local/bin/aither-clock
+Icon=clock
+Terminal=false
+Categories=Utility;
+StartupNotify=true
