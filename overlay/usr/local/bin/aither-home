@@ -3,11 +3,11 @@
 import subprocess, tkinter as tk
 BG="#f7f5ff"; FG="#211a35"; PURPLE="#7654d6"
 APPS=[
-("Files","\\uf07b","thunar"),("Browser","\\uf0ac","firefox-esr"),("Notes","\\uf249","/usr/local/bin/aither-notes"),
-("Photos","\\uf03e","ristretto"),("Paint","\\uf1fc","mtpaint"),("Screenshots","\\uf030","xfce4-screenshooter"),
-("Clock","\\uf017","/usr/local/bin/aither-clock"),("Settings","\\uf013","/usr/local/bin/aither-settings"),
-("Aither AI","\\uf0d0","/usr/local/bin/aither-ai"),("Terminal","\\uf120","xfce4-terminal"),
-("Calculator","\\uf1ec","galculator"),("Calendar","\\uf073","orage"),("Text Editor","\\uf15c","mousepad"),
+("Files","\uf07b","thunar"),("Browser","\uf0ac","firefox-esr"),("Notes","\uf249","/usr/local/bin/aither-notes"),
+("Photos","\uf03e","ristretto"),("Paint","\uf1fc","mtpaint"),("Screenshots","\uf030","xfce4-screenshooter"),
+("Clock","\uf017","/usr/local/bin/aither-clock"),("Settings","\uf013","/usr/local/bin/aither-settings"),
+("Aither AI","\uf0d0","/usr/local/bin/aither-ai"),("Terminal","\uf120","xfce4-terminal"),
+("Calculator","\uf1ec","galculator"),("Calendar","\uf073","orage"),("Text Editor","\uf15c","mousepad"),
 ]
 def launch(command):
  try: subprocess.Popen(command.split() if command.startswith("/") else [command])
