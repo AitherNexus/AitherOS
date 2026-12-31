@@ -27,52 +27,6 @@ SYSTEM_PROMPT = (
 )
 
 
-def model_paths():
-    roots = [
-        "/usr/share/pocketsphinx/model/en-us/en-us",
-        "/usr/share/pocketsphinx/model/en-us",
-    ]
-    hmm = next((p for p in roots if os.path.isdir(p) and os.path.basename(p) == "en-us"), None)
-    if not hmm:
-        hmm = "/usr/share/pocketsphinx/model/en-us/en-us"
-    lm_candidates = [
-        "/usr/share/pocketsphinx/model/en-us/en-us.lm.bin",
-        "/usr/share/pocketsphinx/model/en-us/en-us.lm",
-    ]
-    dict_candidates = [
-        "/usr/share/pocketsphinx/model/en-us/cmudict-en-us.dict",
-        "/usr/share/pocketsphinx/model/en-us/cmudict-en-us.dict.dz",
-    ]
-    lm = next((p for p in lm_candidates if os.path.isfile(p)), None)
-    dictionary = next((p for p in dict_candidates if os.path.isfile(p)), None)
-    return hmm, lm, dictionary
-
-
-def recognizer_args():
-    hmm, lm, dictionary = model_paths()
-    args = []
-    if os.path.isdir(hmm):
-        args += ["-hmm", hmm]
-    if lm and os.path.isfile(lm):
-        args += ["-lm", lm]
-    if dictionary and os.path.isfile(dictionary):
-        cache = os.path.join(os.path.expanduser("~/.cache"), "aither")
-        os.makedirs(cache, exist_ok=True)
-        custom = os.path.join(cache, "voice.dict")
-        try:
-            if not os.path.exists(custom) or os.path.getmtime(custom) < os.path.getmtime(dictionary):
-                with open(dictionary, "r", encoding="utf-8", errors="ignore") as source:
-                    words = source.read()
-                if not any(line.startswith("AITHER ") for line in words.splitlines()):
-                    words += "\nAITHER AY DH ER\n"
-                with open(custom, "w", encoding="utf-8") as target:
-                    target.write(words)
-            args += ["-dict", custom]
-        except OSError:
-            args += ["-dict", dictionary]
-    return args
-
-
 class AitherVoice:
     def __init__(self, root):
         self.root = root
@@ -212,25 +166,39 @@ class AitherVoice:
     def start_wake_listener(self):
         if not self.wake_enabled or self.wake_running or self.busy:
             return
-        if not shutil.which("pocketsphinx_continuous"):
-            self.ui(self.set_status, "Offline wake-word engine is not installed. Run the Aither desktop installer again.")
+        if not shutil.which("pocketsphinx") or not shutil.which("sox"):
+            self.ui(self.set_status, "Offline wake-word tools are missing. Re-run the Aither desktop installer.")
             return
         self.wake_running = True
         self.ui(self.set_status, "Listening locally for “Hey Aither”…")
         threading.Thread(target=self.wake_worker, daemon=True).start()
 
     def wake_worker(self):
-        command = ["pocketsphinx_continuous", "-inmic", "yes",
-                   "-keyphrase", "hey aither", "-kws_threshold", "1e-20",
-                   "-logfn", os.devnull] + recognizer_args()
+        audio = None
+        decoder = None
         try:
-            process = subprocess.Popen(command, stdout=subprocess.PIPE,
-                                       stderr=subprocess.DEVNULL, text=True, bufsize=1)
-            self.wake_process = process
-            for line in process.stdout:
+            flags = subprocess.check_output(
+                ["pocketsphinx", "soxflags"], text=True, timeout=10
+            ).strip().split()
+            audio = subprocess.Popen(
+                ["sox", "-q", "-d"] + flags,
+                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
+            )
+            decoder = subprocess.Popen(
+                ["pocketsphinx", "-"], stdin=audio.stdout,
+                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                text=True, bufsize=1
+            )
+            if audio.stdout:
+                audio.stdout.close()
+            for line in decoder.stdout:
                 if not self.wake_enabled:
                     break
-                if "hey aither" in line.lower() or "hey aither" in line.lower().replace("'", ""):
+                try:
+                    phrase = str(json.loads(line).get("t", "")).lower()
+                except (ValueError, AttributeError):
+                    phrase = line.lower()
+                if "hey aither" in phrase or "hey either" in phrase or "hey ether" in phrase:
                     self.wake_running = False
                     self.ui(self.set_status, "Wake phrase detected. Aither is listening…")
                     self.ui(self.begin_session, True)
@@ -241,18 +209,19 @@ class AitherVoice:
             self.ui(self.set_status, "Could not start wake-word listening: " + str(exc))
         finally:
             self.wake_running = False
-            if self.wake_process is not None:
-                try:
-                    if self.wake_process.poll() is None:
-                        self.wake_process.terminate()
-                except OSError:
-                    pass
-                self.wake_process = None
+            for process in (decoder, audio):
+                if process is not None and process.poll() is None:
+                    try:
+                        process.terminate()
+                        process.wait(timeout=2)
+                    except (OSError, subprocess.TimeoutExpired):
+                        process.kill()
+            self.wake_process = None
 
     def record_and_recognize(self):
         if not shutil.which("arecord"):
             raise RuntimeError("Audio recording is unavailable. Install alsa-utils.")
-        if not shutil.which("pocketsphinx_continuous"):
+        if not shutil.which("pocketsphinx"):
             raise RuntimeError("Offline speech recognition is unavailable. Install pocketsphinx.")
         fd, filename = tempfile.mkstemp(prefix="aither-voice-", suffix=".wav")
         os.close(fd)
@@ -266,16 +235,17 @@ class AitherVoice:
                 detail = capture.stderr.strip().splitlines()
                 raise RuntimeError(detail[-1] if detail else "The microphone could not record audio.")
             decode = subprocess.run(
-                ["pocketsphinx_continuous", "-infile", filename, "-logfn", os.devnull]
-                + recognizer_args(),
+                ["pocketsphinx", "single", filename],
                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=25
             )
-            lines = [line.strip() for line in decode.stdout.splitlines() if line.strip()]
-            transcript = lines[-1] if lines else ""
-            transcript = transcript.strip().strip(".")
-            if not transcript or transcript.lower() in ("<sil>", "silence"):
-                return ""
-            return transcript
+            for line in decode.stdout.splitlines():
+                try:
+                    transcript = str(json.loads(line).get("t", "")).strip()
+                except (ValueError, AttributeError):
+                    continue
+                if transcript:
+                    return transcript
+            return ""
         finally:
             try:
                 os.unlink(filename)
