@@ -31,6 +31,9 @@ python3 - <<'PY' "$ROOT/overlay"
 import pathlib, sys
 root = pathlib.Path(sys.argv[1])
 files = list(root.rglob("*.py"))
+settings = root / "usr/local/bin/aither-settings"
+if settings.is_file():
+    files.append(settings)
 for path in files:
     compile(path.read_text(encoding="utf-8"), str(path), "exec")
 print(f"Validated {len(files)} Python source files.")
