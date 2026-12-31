@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Aither Voice
+Comment=Talk to Aither Brain with your voice
+Exec=/usr/local/bin/aither-voice
+Icon=audio-input-microphone
+Terminal=false
+Categories=Network;AudioVideo;
+StartupNotify=true
