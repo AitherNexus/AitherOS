@@ -107,6 +107,7 @@ print(f"Added {len(additions)} graphical desktop packages to boot2deb.")
 PY
 
 test -x "$ROOT/overlay/etc/boot2deb/first-boot.d/30-aither-desktop" || fail "The Aither desktop first-boot hook is missing or not executable."
+sh -n "$ROOT/overlay/etc/boot2deb/first-boot.d/30-aither-desktop"
 test -f "$ROOT/overlay/etc/lightdm/lightdm.conf.d/50-aither-autologin.conf" || fail "LightDM automatic-login configuration is missing."
 test -f "$ROOT/overlay/etc/xdg/autostart/aither-home.desktop" || fail "Aither Home autostart entry is missing."
 test -f "$ROOT/overlay/etc/xdg/autostart/aither-voice.desktop" || fail "Aither Voice autostart entry is missing."
