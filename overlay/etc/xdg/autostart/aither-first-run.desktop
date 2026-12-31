@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Aither OS First Run
+Comment=Choose your country and time zone
+Exec=/usr/bin/python3 /usr/local/share/aither/first-run.py
+OnlyShowIn=XFCE;
+X-GNOME-Autostart-enabled=true
