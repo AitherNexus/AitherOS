@@ -18,14 +18,14 @@ The upstream board documentation currently marks this recipe as validated on a C
 
 The image is built on a Linux x86_64 or arm64 host using Rust and boot2deb. See [docs/BUILDING.md](docs/BUILDING.md).
 
-The first image is a minimal Debian base with an Aither desktop installer. Connect to Wi-Fi from the text console, then run:
+The initial C201PA image is a staged Debian-based build. Once the desktop packages are installed, the first graphical login opens an Aither welcome screen with searchable country and time-zone dropdowns. After saving those choices, setup is skipped on future boots. The current desktop installation step still requires network access from the Debian console:
 
 ```sh
 sudo nmtui
 sudo bash /usr/local/sbin/aither-install-desktop
 ```
 
-The installer adds the XFCE desktop, LightDM, Thunar, terminal, browser, fonts and Aither branding. This staged approach keeps the initial ARM image build small while the desktop is developed.
+The desktop installer adds XFCE, LightDM, Thunar, a terminal, Firefox, fonts, and the Aither first-run setup. The selected country and time zone are saved locally in /etc/aither/region.conf, and the system time zone is applied.
 
 ## Safety
 
