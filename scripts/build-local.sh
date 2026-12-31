@@ -90,7 +90,7 @@ packages = [
     "pocketsphinx", "pocketsphinx-en-us", "alsa-utils", "sox",
     "libsox-fmt-all", "espeak-ng",
 ]
-match = re.search(r"(?m)^packages\s*=\s*\\[", text)
+match = re.search(r"(?m)^packages\s*=\s*\[", text)
 if not match:
     raise SystemExit("Could not find the boot2deb base packages list.")
 end = text.find("\n]", match.end())
