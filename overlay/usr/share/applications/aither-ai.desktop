@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Aither AI
+Comment=Open Aither AI
+Exec=/usr/local/bin/aither-ai
+Icon=applications-science
+Terminal=false
+Categories=Network;
+StartupNotify=true
