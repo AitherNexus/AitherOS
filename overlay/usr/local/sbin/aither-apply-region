@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+if [[ "${EUID}" -ne 0 ]]; then
+  echo "This helper must be run as root." >&2
+  exit 1
+fi
+if [[ $# -ne 2 ]]; then
+  echo "Usage: aither-apply-region COUNTRY_CODE AREA/LOCATION" >&2
+  exit 2
+fi
+country="$1"
+zone="$2"
+if [[ ! "$country" =~ ^[A-Z]{2}$ ]]; then
+  echo "Invalid country code." >&2
+  exit 2
+fi
+if [[ ! "$zone" =~ ^[A-Za-z0-9_+./-]+$ || ! -f "/usr/share/zoneinfo/$zone" ]]; then
+  echo "Invalid time zone." >&2
+  exit 2
+fi
+timedatectl set-timezone "$zone"
+install -d -m 0755 /etc/aither
+printf 'COUNTRY=%q\nTIMEZONE=%q\n' "$country" "$zone" > /etc/aither/region.conf
+chmod 0644 /etc/aither/region.conf
