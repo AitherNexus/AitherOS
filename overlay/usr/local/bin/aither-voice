@@ -4,6 +4,7 @@ import glob
 import json
 import os
 import shutil
+import sys
 import subprocess
 import tempfile
 import threading
@@ -28,8 +29,8 @@ SYSTEM_PROMPT = (
 
 def model_paths():
     roots = [
-        "/usr/share/pocketsphinx/model/en-us",
         "/usr/share/pocketsphinx/model/en-us/en-us",
+        "/usr/share/pocketsphinx/model/en-us",
     ]
     hmm = next((p for p in roots if os.path.isdir(p) and os.path.basename(p) == "en-us"), None)
     if not hmm:
@@ -156,6 +157,8 @@ class AitherVoice:
                   padx=16, pady=10).pack(side="right", padx=6, pady=5)
 
         root.protocol("WM_DELETE_WINDOW", self.close)
+        if "--wake" in sys.argv:
+            root.after(900, self.toggle_wake)
 
     def ui(self, callback, *args):
         try:
