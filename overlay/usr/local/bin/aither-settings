@@ -1,47 +1,350 @@
 #!/usr/bin/env python3
-"""Aither OS settings center."""
-import pathlib,subprocess,tkinter as tk
-from tkinter import messagebox
-BG="#f7f5ff";FG="#211a35";PURPLE="#7654d6";CARD="white"
+"""Aither OS settings center: appearance, accounts, and system updates."""
+import getpass
+import os
+import pathlib
+import pwd
+import re
+import subprocess
+import tkinter as tk
+from tkinter import messagebox, simpledialog
+
+BG = "#f7f5ff"
+FG = "#211a35"
+PURPLE = "#7654d6"
+CARD = "white"
+MUTED = "#716981"
+LIB = "/usr/local/lib/aither"
+
+
 def current():
- config=pathlib.Path.home()/".config/aither/theme"
- if config.exists():
-  value=config.read_text(encoding="utf-8").strip()
-  if value in ("light","dark"):return value
- try:return "dark" if "dark" in subprocess.check_output(["xfconf-query","-c","xsettings","-p","/Net/ThemeName"],text=True).lower() else "light"
- except Exception:return "light"
+    config = pathlib.Path.home() / ".config/aither/theme"
+    if config.exists():
+        value = config.read_text(encoding="utf-8").strip()
+        if value in ("light", "dark"):
+            return value
+    try:
+        theme = subprocess.check_output(
+            ["xfconf-query", "-c", "xsettings", "-p", "/Net/ThemeName"],
+            text=True, stderr=subprocess.DEVNULL,
+        ).lower()
+        return "dark" if "dark" in theme else "light"
+    except Exception:
+        return "light"
+
+
 def apply(mode):
- config=pathlib.Path.home()/".config/aither/theme";config.parent.mkdir(parents=True,exist_ok=True);config.write_text(mode+"\n",encoding="utf-8")
- theme="Adwaita-dark" if mode=="dark" else "Adwaita";icon="Papirus-Dark" if mode=="dark" else "Papirus"
- for channel,prop,value in [("xsettings","/Net/ThemeName",theme),("xsettings","/Net/IconThemeName",icon),("xfwm4","/general/theme",theme)]:
-  try:subprocess.run(["xfconf-query","-c",channel,"-p",prop,"-s",value],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-  except subprocess.CalledProcessError:subprocess.run(["xfconf-query","-c",channel,"-p",prop,"--create","--type","string","--set",value],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-def open_tool(command):
- try:subprocess.Popen(command)
- except FileNotFoundError:messagebox.showerror("Aither Settings","This setting tool is not installed yet.")
+    config = pathlib.Path.home() / ".config/aither/theme"
+    config.parent.mkdir(parents=True, exist_ok=True)
+    config.write_text(mode + "\n", encoding="utf-8")
+    theme = "Adwaita-dark" if mode == "dark" else "Adwaita"
+    icon = "Papirus-Dark" if mode == "dark" else "Papirus"
+    for channel, prop, value in [
+        ("xsettings", "/Net/ThemeName", theme),
+        ("xsettings", "/Net/IconThemeName", icon),
+        ("xfwm4", "/general/theme", theme),
+    ]:
+        result = subprocess.run(
+            ["xfconf-query", "-c", channel, "-p", prop, "-s", value],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        if result.returncode:
+            subprocess.run(
+                ["xfconf-query", "-c", channel, "-p", prop,
+                 "--create", "--type", "string", "--set", value],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
+
+
+def accounts():
+    result = []
+    for entry in pwd.getpwall():
+        if entry.pw_uid >= 1000 and entry.pw_name not in ("nobody",):
+            groups = subprocess.run(
+                ["id", "-nG", entry.pw_name], text=True,
+                capture_output=True,
+            ).stdout.split()
+            result.append((entry.pw_name, entry.pw_gecos.split(",")[0],
+                           "Administrator" if "sudo" in groups else "Standard user"))
+    return sorted(result, key=lambda item: item[0].casefold())
+
+
+def run_privileged(root, script, payload=None):
+    password = simpledialog.askstring(
+        "Administrator authentication",
+        "Enter your current account password to approve this change:",
+        show="*", parent=root,
+    )
+    if password is None:
+        return None
+    command = ["sudo", "-S", "-p", "", "python3", f"{LIB}/{script}"]
+    data = password + "\n"
+    if payload is not None:
+        import json
+        data += json.dumps(payload) + "\n"
+    try:
+        return subprocess.run(
+            command, input=data, text=True, capture_output=True, timeout=180,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        messagebox.showerror("Aither Settings", str(exc), parent=root)
+        return None
+
+
+class Settings:
+    def __init__(self, root):
+        self.root = root
+        root.title("Aither Settings")
+        root.geometry("720x820")
+        root.minsize(600, 650)
+        root.configure(bg=BG)
+        shell = tk.Frame(root, bg=BG, padx=28, pady=22)
+        shell.pack(fill="both", expand=True)
+
+        tk.Label(shell, text="Aither Settings", font=("Inter", 25, "bold"),
+                 bg=BG, fg=FG).pack(anchor="w")
+        tk.Label(shell, text="Personalize and manage your computer.",
+                 font=("Inter", 11), bg=BG, fg=MUTED).pack(anchor="w", pady=(3, 15))
+
+        appearance = self.card(shell, "Appearance",
+                               "Choose the look of your Aither desktop.")
+        self.theme = tk.StringVar(value=current())
+        row = tk.Frame(appearance, bg=CARD)
+        row.pack(anchor="w", padx=14, pady=10)
+        for label, value in [("Light mode", "light"), ("Dark mode", "dark")]:
+            tk.Radiobutton(
+                row, text=label, value=value, variable=self.theme,
+                bg=CARD, fg=FG, activebackground=CARD, selectcolor="#eee8ff",
+                font=("Inter", 10), command=lambda: apply(self.theme.get()),
+            ).pack(side="left", padx=8)
+
+        account_box = self.card(
+            shell, "User accounts",
+            "Create separate logins for family members. Each account has its own files and settings.",
+        )
+        self.account_list = tk.Listbox(
+            account_box, height=4, font=("Inter", 10), bg="#fbfaff",
+            fg=FG, relief="flat", selectbackground="#ded3ff",
+        )
+        self.account_list.pack(fill="x", padx=14, pady=(10, 6))
+        actions = tk.Frame(account_box, bg=CARD)
+        actions.pack(fill="x", padx=14, pady=(2, 12))
+        self.button(actions, "Add account", self.add_account).pack(side="left", padx=(0, 8))
+        self.button(actions, "Remove selected", self.remove_account,
+                    secondary=True).pack(side="left", padx=(0, 8))
+        self.button(actions, "Switch user", self.switch_user,
+                    secondary=True).pack(side="left")
+        self.refresh_accounts()
+
+        updates = self.card(
+            shell, "System updates",
+            "Check Debian security and software repositories and install available system updates.",
+        )
+        self.update_status = tk.Label(
+            updates, text="Updates have not been checked yet.",
+            font=("Inter", 9), bg=CARD, fg=MUTED,
+        )
+        self.update_status.pack(anchor="w", padx=14, pady=(9, 4))
+        self.update_button = self.button(updates, "Check for updates",
+                                         self.start_update)
+        self.update_button.pack(anchor="w", padx=14, pady=(5, 12))
+
+        browser = self.card(shell, "Browser", "Browse the web with Aither Browser.")
+        self.button(browser, "Open Aither Browser",
+                    lambda: self.open_tool(["firefox-esr"])).pack(
+                        anchor="w", padx=14, pady=12)
+
+        system = self.card(shell, "System settings",
+                           "Configure your devices and desktop.")
+        grid = tk.Frame(system, bg=CARD)
+        grid.pack(fill="x", padx=10, pady=10)
+        options = [
+            ("Wi-Fi & Network", ["nm-connection-editor"]),
+            ("Display", ["xfce4-display-settings"]),
+            ("Keyboard", ["xfce4-keyboard-settings"]),
+            ("Mouse & Touchpad", ["xfce4-mouse-settings"]),
+            ("Power", ["xfce4-power-manager-settings"]),
+            ("Task Manager", ["xfce4-taskmanager"]),
+        ]
+        for i, (label, command) in enumerate(options):
+            tk.Button(
+                grid, text=label, command=lambda c=command: self.open_tool(c),
+                bg="#f3effa", fg=FG, relief="flat", font=("Inter", 9, "bold"),
+                padx=8, pady=9,
+            ).grid(row=i // 2, column=i % 2, sticky="ew", padx=4, pady=4)
+        grid.grid_columnconfigure(0, weight=1)
+        grid.grid_columnconfigure(1, weight=1)
+        tk.Label(shell, text="Aither OS", font=("Inter", 9),
+                 bg=BG, fg="#8a8298").pack(anchor="w", pady=(12, 0))
+
+    def card(self, parent, title, description):
+        box = tk.Frame(parent, bg=CARD, highlightthickness=1,
+                       highlightbackground="#e8e2f1")
+        box.pack(fill="x", pady=6)
+        tk.Label(box, text=title, font=("Inter", 13, "bold"),
+                 bg=CARD, fg=FG).pack(anchor="w", padx=14, pady=(11, 2))
+        tk.Label(box, text=description, font=("Inter", 9),
+                 bg=CARD, fg=MUTED, wraplength=620, justify="left").pack(
+                     anchor="w", padx=14)
+        return box
+
+    def button(self, parent, label, command, secondary=False):
+        return tk.Button(
+            parent, text=label, command=command,
+            bg="#f0ebfa" if secondary else PURPLE,
+            fg=FG if secondary else "white",
+            activebackground="#e4daf8" if secondary else "#6542c7",
+            activeforeground=FG if secondary else "white",
+            relief="flat", font=("Inter", 9, "bold"), padx=12, pady=8,
+        )
+
+    def refresh_accounts(self):
+        self.account_list.delete(0, "end")
+        for username, display, role in accounts():
+            label = f"{display or username}  —  {username}  —  {role}"
+            self.account_list.insert("end", label)
+
+    def add_account(self):
+        username = simpledialog.askstring(
+            "Add account", "New username (letters, numbers, _ or -):",
+            parent=self.root,
+        )
+        if username is None:
+            return
+        username = username.strip()
+        if not re.fullmatch(r"[a-z_][a-z0-9_-]{0,30}", username):
+            messagebox.showerror("Add account", "That username is not valid.", parent=self.root)
+            return
+        display = simpledialog.askstring(
+            "Add account", "Name shown on the sign-in screen:",
+            parent=self.root,
+        )
+        if display is None:
+            return
+        new_password = simpledialog.askstring(
+            "Add account", "Set a password for this account (at least 8 characters):",
+            show="*", parent=self.root,
+        )
+        if new_password is None:
+            return
+        if len(new_password) < 8:
+            messagebox.showerror("Add account", "Use at least 8 characters.", parent=self.root)
+            return
+        admin = messagebox.askyesno(
+            "Account permissions", "Should this account be an administrator?",
+            parent=self.root,
+        )
+        result = run_privileged(self.root, "account_admin.py", {
+            "action": "create", "username": username, "display": display.strip(),
+            "password": new_password, "admin": admin,
+        })
+        if result is None:
+            return
+        if result.returncode:
+            messagebox.showerror("Add account", result.stderr.strip() or result.stdout.strip(),
+                                 parent=self.root)
+        else:
+            messagebox.showinfo(
+                "Account created",
+                f"{username} was created. Automatic sign-in is now disabled so you can choose an account at startup.",
+                parent=self.root,
+            )
+            self.refresh_accounts()
+
+    def remove_account(self):
+        selected = self.account_list.curselection()
+        if not selected:
+            messagebox.showinfo("Remove account", "Select an account first.", parent=self.root)
+            return
+        username = accounts()[selected[0]][0]
+        if username == "debian" or username == os.environ.get("USER"):
+            messagebox.showwarning(
+                "Remove account", "The built-in debian account and your current account cannot be removed here.",
+                parent=self.root,
+            )
+            return
+        if not messagebox.askyesno(
+            "Remove account",
+            f"Remove {username} and its home folder? This cannot be undone.",
+            parent=self.root,
+        ):
+            return
+        result = run_privileged(self.root, "account_admin.py", {
+            "action": "delete", "username": username,
+        })
+        if result is None:
+            return
+        if result.returncode:
+            messagebox.showerror("Remove account", result.stderr.strip() or result.stdout.strip(),
+                                 parent=self.root)
+        else:
+            self.refresh_accounts()
+            messagebox.showinfo("Remove account", f"{username} was removed.", parent=self.root)
+
+    def switch_user(self):
+        try:
+            subprocess.Popen(["dm-tool", "switch-to-greeter"])
+        except FileNotFoundError:
+            messagebox.showerror(
+                "Switch user", "The LightDM user switcher is not installed.", parent=self.root
+            )
+
+    def start_update(self):
+        if not messagebox.askyesno(
+            "System updates",
+            "Aither OS will refresh package lists and install available Debian updates. Continue?",
+            parent=self.root,
+        ):
+            return
+        password = simpledialog.askstring(
+            "Administrator authentication", "Enter your account password to install updates:",
+            show="*", parent=self.root,
+        )
+        if password is None:
+            return
+        self.update_button.configure(state="disabled")
+        self.update_status.configure(text="Installing updates… please wait.")
+        command = ["sudo", "-S", "-p", "", "python3", f"{LIB}/system_update.py"]
+        try:
+            self.update_process = subprocess.Popen(
+                command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT, text=True,
+            )
+            self.update_process.stdin.write(password + "\n")
+            self.update_process.stdin.close()
+            self.root.after(1000, self.poll_update)
+        except OSError as exc:
+            self.update_button.configure(state="normal")
+            self.update_status.configure(text="Could not start the updater.")
+            messagebox.showerror("System updates", str(exc), parent=self.root)
+
+    def poll_update(self):
+        code = self.update_process.poll()
+        if code is None:
+            self.root.after(1000, self.poll_update)
+            return
+        output = self.update_process.stdout.read().strip()
+        self.update_button.configure(state="normal")
+        if code == 0:
+            self.update_status.configure(text="Your installed system packages are up to date.")
+            messagebox.showinfo("System updates", output[-2500:] or "Update completed.", parent=self.root)
+        else:
+            self.update_status.configure(text="The update did not complete.")
+            messagebox.showerror("System updates", output[-3500:] or "Update failed.", parent=self.root)
+
+    def open_tool(self, command):
+        try:
+            subprocess.Popen(command)
+        except FileNotFoundError:
+            messagebox.showerror("Aither Settings", "This setting tool is not installed yet.",
+                                 parent=self.root)
+
+
 def main():
- root=tk.Tk();root.title("Aither Settings");root.geometry("650x620");root.minsize(560,520);root.configure(bg=BG)
- shell=tk.Frame(root,bg=BG,padx=30,pady=24);shell.pack(fill="both",expand=True)
- tk.Label(shell,text="Aither Settings",font=("Inter",25,"bold"),bg=BG,fg=FG).pack(anchor="w")
- tk.Label(shell,text="Make Aither OS work the way you like.",font=("Inter",11),bg=BG,fg="#716981").pack(anchor="w",pady=(3,18))
- def card(title,desc):
-  box=tk.Frame(shell,bg=CARD,highlightthickness=1,highlightbackground="#e8e2f1");box.pack(fill="x",pady=7)
-  tk.Label(box,text=title,font=("Inter",13,"bold"),bg=CARD,fg=FG).pack(anchor="w",padx=16,pady=(13,2))
-  if desc:tk.Label(box,text=desc,font=("Inter",9),bg=CARD,fg="#716981").pack(anchor="w",padx=16)
-  return box
- appearance=card("Appearance","Light mode is the default. Your choice is saved for future sign-ins.")
- choice=tk.StringVar(value=current())
- row=tk.Frame(appearance,bg=CARD);row.pack(anchor="w",padx=14,pady=12)
- for label,value in [("Light mode","light"),("Dark mode","dark")]:
-  tk.Radiobutton(row,text=label,value=value,variable=choice,bg=CARD,fg=FG,activebackground=CARD,selectcolor="#eee8ff",font=("Inter",10),command=lambda:apply(choice.get())).pack(side="left",padx=8)
- browser=card("Browser","Browse the web with Aither Browser.")
- tk.Button(browser,text="Open Aither Browser",command=lambda:open_tool(["firefox-esr"]),bg=PURPLE,fg="white",relief="flat",font=("Inter",10,"bold"),padx=14,pady=8).pack(anchor="w",padx=16,pady=12)
- system=card("System settings","Manage connected devices and desktop behavior.")
- grid=tk.Frame(system,bg=CARD);grid.pack(fill="x",padx=12,pady=12)
- options=[("Wi-Fi & Network",["nm-connection-editor"]),("Display",["xfce4-display-settings"]),("Keyboard",["xfce4-keyboard-settings"]),("Mouse & Touchpad",["xfce4-mouse-settings"]),("Power",["xfce4-power-manager-settings"]),("Task Manager",["xfce4-taskmanager"])]
- for i,(label,cmd) in enumerate(options):
-  tk.Button(grid,text=label,command=lambda c=cmd:open_tool(c),bg="#f3effa",fg=FG,relief="flat",font=("Inter",9,"bold"),padx=8,pady=9).grid(row=i//2,column=i%2,sticky="ew",padx=4,pady=4)
- grid.grid_columnconfigure(0,weight=1);grid.grid_columnconfigure(1,weight=1)
- tk.Label(shell,text="Aither OS • Settings",font=("Inter",9),bg=BG,fg="#8a8298").pack(anchor="w",pady=(14,0))
- root.mainloop()
-if __name__=="__main__":main()
+    root = tk.Tk()
+    Settings(root)
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    main()
