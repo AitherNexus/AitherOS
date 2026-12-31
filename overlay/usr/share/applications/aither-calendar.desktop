@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Calendar
+Comment=View your calendar
+Exec=orage
+Icon=orage
+Terminal=false
+Categories=Office;
+StartupNotify=true
