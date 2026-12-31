@@ -3,6 +3,7 @@
 
 Designed for small ARM devices: uses only Python's standard Tkinter library.
 """
+import os
 import shutil
 import subprocess
 import tkinter as tk
@@ -110,7 +111,7 @@ class AitherHome:
 
     def resize_grid(self, event):
         self.canvas.itemconfigure(self.window_id, width=event.width)
-        self.render_apps(self.visible_apps or APPS)
+        self.render_apps(self.visible_apps)
 
     def mousewheel(self, event):
         if event.delta:
@@ -166,7 +167,7 @@ class AitherHome:
         available = (
             shutil.which(executable) is not None
             if not executable.startswith("/")
-            else shutil.os.path.isfile(executable)
+            else os.path.isfile(executable)
         )
         if not available:
             messagebox.showerror(
