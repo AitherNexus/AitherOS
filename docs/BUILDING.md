@@ -67,6 +67,37 @@ The first build can take a long time and needs several gigabytes of free disk sp
 
 Install balenaEtcher on Windows or Linux, choose `dist/aither-os-c201.img.xz`, select the correct USB drive, and flash it. Flashing erases the selected USB drive. Do not drag the image file onto the USB in File Explorer.
 
+## C201PA Wi-Fi support
+
+Aither OS deliberately uses the upstream `asus-c201/forky` boot2deb recipe for the internal Broadcom BCM4354 SDIO radio. Keep this recipe and its RK3288 board/SoC firmware layer; do not substitute a `libre-forky` recipe, because linux-libre removes the firmware support required by the internal Wi-Fi device.
+
+The local build script explicitly includes these networking packages in the image:
+
+- `network-manager` — manages Wi-Fi connections.
+- `wpasupplicant` — WPA/WPA2 authentication backend.
+- `wireless-regdb` — wireless regulatory database.
+- `rfkill` — radio block/unblock controls.
+- `firmware-brcm80211` — Broadcom firmware package.
+
+boot2deb also supplies the C201/Veyron-specific BCM4354 board NVRAM file from its RK3288 layer. That board-specific file is important; the generic firmware package alone is not the complete Wi-Fi configuration.
+
+On the first boot, use Aither Settings' network controls when available, or use the boot2deb-supported fallback:
+
+```bash
+sudo nmtui
+```
+
+To inspect the radio and driver if Wi-Fi does not appear:
+
+```bash
+rfkill list
+ip link
+dmesg | grep -iE 'brcmfmac|brcm|firmware'
+nmcli device status
+```
+
+This configuration is intended to preserve boot2deb's tested Linux Wi-Fi stack rather than reimplementing the hardware driver in Aither OS. Physical Wi-Fi operation still needs to be verified on the actual Chromebook after the image boots.
+
 ## Important limitations
 
 - This creates an image for the ASUS Chromebook C201PA (RK3288 / ARMv7), not a normal Intel/AMD PC.
