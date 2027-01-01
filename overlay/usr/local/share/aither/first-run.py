@@ -64,13 +64,13 @@ def main():
   card.pack(fill="both",expand=True,padx=18,pady=12)
   tk.Label(card,text="A",fg="white",bg=PURPLE,font=("Inter",28,"bold"),width=2,pady=7).pack(anchor="w")
   tk.Label(card,text="Make this computer yours",fg=FG,bg="white",font=("Inter",22,"bold")).pack(anchor="w",pady=(20,5))
-  tk.Label(card,text="Aither OS will help you set your region, connect your Aither Account, and create a private sign-in for this computer.",fg="#625b72",bg="white",font=("Inter",11),wraplength=590,justify="left").pack(anchor="w",pady=(0,22))
+  tk.Label(card,text="Aither OS will help you set your region and create your own username and password. Connecting an Aither Account is optional.",fg="#625b72",bg="white",font=("Inter",11),wraplength=590,justify="left").pack(anchor="w",pady=(0,22))
   steps=tk.Frame(card,bg="white")
   steps.pack(fill="x",pady=(0,18))
   for number,title,detail in [
    ("01","Choose your region","Set your country and time zone."),
-   ("02","Connect your Aither Account","Verify your account with a secure QR code."),
-   ("03","Create your sign-in","Choose a username and password for this computer."),
+   ("02","Create your sign-in","Choose a username and password for this computer."),
+   ("03","Optional Aither Account","Connect later with a secure QR code if you want."),
   ]:
    item=tk.Frame(steps,bg="#f7f4fc",padx=13,pady=11)
    item.pack(fill="x",pady=5)
@@ -118,9 +118,9 @@ def main():
   confirm=tk.Entry(account,show="●",font=("Inter",12),relief="flat",bg="white",fg=FG)
   confirm.pack(fill="x",ipady=8,pady=(5,10))
   identity={"user":None}
-  connect=tk.Button(account,text="Connect Aither Account with QR",bg="#eee8ff",fg=PURPLE,relief="flat",font=("Inter",10,"bold"),padx=15,pady=9)
+  connect=tk.Button(account,text="Optional: connect Aither Account with QR",bg="#eee8ff",fg=PURPLE,relief="flat",font=("Inter",10,"bold"),padx=15,pady=9)
   connect.pack(anchor="w",pady=(4,7))
-  connected=tk.Label(account,text="Not connected",bg=BG,fg="#8a8298",font=("Inter",9));connected.pack(anchor="w")
+  connected=tk.Label(account,text="Optional — not connected",bg=BG,fg="#8a8298",font=("Inter",9));connected.pack(anchor="w")
   def do_connect():
    connect.config(state="disabled");status.config(text="Opening secure QR sign-in…")
    try:
@@ -128,7 +128,7 @@ def main():
     if result.returncode:raise RuntimeError((result.stderr or "QR sign-in was cancelled or expired.").strip()[-250:])
     user=json.loads(result.stdout.strip().splitlines()[-1]);identity["user"]=user
     connected.config(text="Connected: "+(user.get("email") or user.get("display_name") or "Aither Account"),fg="#26734d")
-    status.config(text="Aither Account verified. Finish creating your local account.")
+    status.config(text="Aither Account verified. Finish creating your local account, or continue without connecting one.")
    except Exception as exc:status.config(text=str(exc),fg="#a32c2c")
    finally:connect.config(state="normal")
   connect.config(command=do_connect)
@@ -136,16 +136,15 @@ def main():
    name=full.get().strip();user=username.get().strip();secret=credential.get();again=confirm.get()
    if not name:status.config(text="Enter your full name.");return
    if not re.fullmatch(r"[a-z_][a-z0-9_-]{0,31}",user):status.config(text="Enter a valid username (lowercase letters, numbers, _ or -).");return
-   if not identity["user"]:status.config(text="Connect your Aither Account using the QR code first.");return
    if secret!=again:status.config(text="The passwords do not match.");return
    if len(secret)<8 or "\n" in secret or ":" in secret:status.config(text="Use a password with at least 8 characters.");return
-   payload={"full_name":name,"username":user,"credential":secret,"method":"password","aither_user_id":identity["user"].get("id"),"aither_email":identity["user"].get("email")}
+   payload={"full_name":name,"username":user,"credential":secret,"method":"password","aither_user_id":(identity["user"] or {}).get("id"),"aither_email":(identity["user"] or {}).get("email")}
    try:
     result=subprocess.run(["pkexec","/usr/bin/python3","/usr/local/sbin/aither-create-account"],input=json.dumps(payload),capture_output=True,text=True,timeout=90)
     if result.returncode:status.config(text=(result.stderr or result.stdout or "Could not create account.").strip()[-300:]);return
     MARKER.parent.mkdir(parents=True,exist_ok=True);MARKER.write_text("complete\n",encoding="utf-8")
     for w in account.winfo_children():w.pack_forget()
-    heading.config(text="You're all set!");subtitle.config(text="Your Aither Account is connected and your local account is ready.")
+    heading.config(text="You're all set!");subtitle.config(text="Your local Aither account is ready.")
     tk.Label(account,text="Restart to sign in as "+user+". Your notes and files will be saved in your home folder.",bg=BG,fg=FG,wraplength=600,justify="left").pack(anchor="w",pady=20)
     tk.Button(footer,text="Restart and sign in",command=lambda:subprocess.Popen(["pkexec","/sbin/reboot"]),bg=PURPLE,fg="white",relief="flat",font=("Inter",11,"bold"),padx=24,pady=10).pack(side="right")
     show(account);status.config(text="Account created successfully.",fg="#26734d")
