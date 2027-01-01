@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""Temporary, disposable guest accounts for LightDM."""
+import os, pwd, re, secrets, subprocess, sys
+
+BASE="aither-guest-"
+def run(*args):
+    subprocess.run(args, check=True, stdout=subprocess.DEVNULL)
+def main():
+    if os.geteuid()!=0:
+        raise SystemExit("Guest account helper must run as root.")
+    if len(sys.argv)<2:
+        raise SystemExit("Usage: guest-account add | remove USER")
+    action=sys.argv[1]
+    if action=="add":
+        try:
+            subprocess.run(["groupadd","--system","nopasswdlogin"],check=False,
+                           stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+            username=BASE+secrets.token_hex(5)
+            home="/tmp/"+username
+            run("useradd","--create-home","--home-dir",home,"--shell","/bin/bash",
+                "--groups","nopasswdlogin","--comment","Temporary Aither guest",username)
+            subprocess.run(["passwd","--delete",username],check=True,
+                           stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+            print(username)
+        except Exception:
+            raise
+    elif action=="remove":
+        if len(sys.argv)!=3:
+            raise SystemExit("A guest username is required.")
+        username=sys.argv[2]
+        if not re.fullmatch(r"aither-guest-[0-9a-f]{10}",username):
+            raise SystemExit("Refusing to remove a non-guest account.")
+        try:
+            entry=pwd.getpwnam(username)
+        except KeyError:
+            return
+        if entry.pw_uid<1000 or entry.pw_gecos!="Temporary Aither guest":
+            raise SystemExit("Refusing to remove an account not created by the guest helper.")
+        run("userdel","--remove",username)
+    else:
+        raise SystemExit("Unknown guest account action.")
+if __name__=="__main__":
+    main()
