@@ -12,6 +12,9 @@ on:
       - "overlay/usr/share/aither-web/**"
       - "overlay/usr/local/sbin/aither-install-desktop"
       - "overlay/usr/local/bin/aither-settings"
+      - "overlay/usr/local/bin/aither-greeter"
+      - "overlay/usr/share/xgreeters/aither-greeter.desktop"
+      - "scripts/test-aither-greeter.py"
       - "overlay/etc/boot2deb/first-boot.d/30-aither-desktop"
       - "overlay/etc/lightdm/lightdm-gtk-greeter.conf"
       - "overlay/etc/lightdm/users.conf"
@@ -71,11 +74,15 @@ jobs:
           python -m py_compile overlay/usr/local/bin/aither-open-file
           python -m py_compile overlay/usr/local/bin/aither-web
           python -m py_compile overlay/usr/local/bin/aither-settings
+          python -m py_compile overlay/usr/local/bin/aither-greeter
           python -m py_compile overlay/usr/local/sbin/aither-create-account
           python -m py_compile overlay/usr/local/lib/aither/account_admin.py
           python -m py_compile overlay/usr/local/share/aither/first-run.py
           sh -n overlay/etc/boot2deb/first-boot.d/30-aither-desktop
           python -m py_compile overlay/usr/local/lib/aither/update_check.py
+
+      - name: Validate native Aither Login
+        run: python scripts/test-aither-greeter.py
 
       - name: Validate handlers, packages, Aither AI, voice, and browser
         run: python scripts/test-application-handler.py
