@@ -6,3 +6,17 @@ application/vnd.debian.binary-package=aither-package-handler.desktop;
 application/x-aither-appimage=aither-package-handler.desktop;
 application/x-shellscript=aither-package-handler.desktop;
 application/x-aither-run-installer=aither-package-handler.desktop;
+image/png=aither-photos.desktop;
+image/jpeg=aither-photos.desktop;
+image/gif=aither-photos.desktop;
+image/bmp=aither-photos.desktop;
+image/tiff=aither-photos.desktop;
+image/webp=aither-photos.desktop;
+
+[Added Associations]
+image/png=aither-photos.desktop;
+image/jpeg=aither-photos.desktop;
+image/gif=aither-photos.desktop;
+image/bmp=aither-photos.desktop;
+image/tiff=aither-photos.desktop;
+image/webp=aither-photos.desktop;
