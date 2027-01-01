@@ -29,3 +29,9 @@ A `.aither` file is a ZIP archive with a root-level `manifest.json` and the app'
 The entrypoint must be a relative path inside the package. The executable must be built for the target operating system and CPU architecture (Debian ARMv7/armhf for the first ASUS C201PA target). The installer rejects unsafe app IDs, absolute paths, and archive paths containing parent-directory traversal.
 
 After installation, Aither OS launches the entrypoint. A package may include additional assets and libraries alongside it.
+
+## Built-in Aither AI application
+
+Aither OS builds `apps/aither-ai/` into `aither-ai.aither` during image assembly and includes it at `/usr/local/share/aither/packages/aither-ai.aither`. The Aither Home launcher runs `/usr/local/bin/aither-ai`: on first launch it installs that package with the normal `.aither` handler; subsequent launches run the installed package entrypoint. The bundled app opens Aither AI in a separate Firefox window at `https://aitherai.pages.dev`.
+
+To build bundled packages manually, run `python3 scripts/build-builtin-aither-apps.py`. The script writes packages to `overlay/usr/local/share/aither/packages/` by default.
