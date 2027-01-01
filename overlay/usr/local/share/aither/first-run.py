@@ -137,7 +137,7 @@ def main():
    if not name:status.config(text="Enter your full name.");return
    if not re.fullmatch(r"[a-z_][a-z0-9_-]{0,31}",user):status.config(text="Enter a valid username (lowercase letters, numbers, _ or -).");return
    if not identity["user"]:status.config(text="Connect your Aither Account using the QR code first.");return
-   if secret!=again:status.config(text="The PIN or password entries do not match.");return
+   if secret!=again:status.config(text="The passwords do not match.");return
    if len(secret)<8 or "\n" in secret or ":" in secret:status.config(text="Use a password with at least 8 characters.");return
    payload={"full_name":name,"username":user,"credential":secret,"method":"password","aither_user_id":identity["user"].get("id"),"aither_email":identity["user"].get("email")}
    try:
