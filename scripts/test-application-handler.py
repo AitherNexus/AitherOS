@@ -354,4 +354,18 @@ require('entry.pw_name not in ("nobody", "debian")' in settings_source,
         "Aither Settings must not list the retired Debian bootstrap account")
 print("PASS: first-run bootstrap, Aither-branded login, personal account activation, and Debian account retirement")
 
+
+# Verify Aither Home's Settings shortcuts resolve by app identity rather than
+# a fragile list index, and that the full built-in app set is discoverable.
+home_source = (OVERLAY / "usr/local/bin/aither-home").read_text(encoding="utf-8")
+require("def settings_app():" in home_source,
+        "Aither Home needs a stable Settings app lookup")
+require("APPS[1]" not in home_source,
+        "Aither Home contains a positional Settings shortcut that can launch the wrong app")
+for app_name in ("Clock", "Calculator", "Calendar", "Photos", "Screenshots", "Text Editor"):
+    require(f'("{app_name}",' in home_source,
+            f"Aither Home app launcher is missing {app_name}")
+require("available_h = max(70, panel_h - 168)" in home_source,
+        "Aither Home app tiles do not adapt to the available screen height")
+
 print("PASS: Aither OS release metadata, trusted GitHub URLs, and OS-only Settings updates")
