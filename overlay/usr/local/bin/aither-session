@@ -4,7 +4,8 @@ set -Eeuo pipefail
 export XDG_CURRENT_DESKTOP=Aither
 export XDG_SESSION_DESKTOP=aither
 export DESKTOP_SESSION=aither
-export GTK_THEME="$(cat "$HOME/.config/aither/theme" 2>/dev/null || echo Adwaita)"
+THEME="$(cat "$HOME/.config/aither/theme" 2>/dev/null || echo light)"
+if [[ "$THEME" == "dark" ]]; then export GTK_THEME=Adwaita-dark; else export GTK_THEME=Adwaita; fi
 mkdir -p "$HOME/.config/aither"
 openbox --replace &
 WM_PID=$!
