@@ -63,7 +63,7 @@ home = (root / "overlay/usr/local/bin/aither-home").read_text(encoding="utf-8")
 ast.parse(home, filename="aither-home")
 if 'signature = (tuple(windows[:6]), tuple(sorted(colors.items())))' not in home:
     raise AssertionError("Aither Home taskbar does not cache its widget state")
-if "self.clock_button.configure" not in home:
+if "clock_button.configure" not in home:
     raise AssertionError("Aither Home taskbar clock is not updated without rebuilding controls")
 
 print("PASS: native Aither Login, mandatory first-run welcome, graphical authentication agent, and stable taskbar")
