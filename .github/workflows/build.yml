@@ -34,6 +34,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential git qemu-user-static qemu-system-arm xz-utils curl ca-certificates pkg-config libssl-dev python3
 
+      # boot2deb provisions rootfs and packaging sandboxes with Linux user
+      # namespaces. GitHub's ephemeral Ubuntu runner enables AppArmor's
+      # unprivileged-userns restriction by default; relax it only for this
+      # disposable CI VM so the image builder can create its sandboxes.
+      - name: Allow boot2deb namespaces on the ephemeral runner
+        run: |
+          if [[ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
 
