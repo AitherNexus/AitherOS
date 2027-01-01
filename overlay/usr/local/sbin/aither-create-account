@@ -27,7 +27,7 @@ if marker.exists():
     raise SystemExit("Setup is already complete.")
 if subprocess.run(["id", "-u", username], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
     raise SystemExit("That username is already in use.")
-subprocess.run(["useradd", "--create-home", "--shell", "/bin/bash", "--password", "!", "--groups", "sudo", "--comment", full_name, username], check=True)
+subprocess.run(["useradd", "--create-home", "--shell", "/bin/bash", "--password", "!", "--groups", "sudo,audio,video", "--comment", full_name, username], check=True)
 try:
     subprocess.run(
         ["/usr/local/sbin/aither-authctl", "set-credential", username,
