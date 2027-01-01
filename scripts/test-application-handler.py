@@ -252,3 +252,54 @@ require("aitherSearch.postMessage" in start_page,
         "Aither start page is not connected to the native search bridge")
 print("PASS: Aither Search parser, HTML escaping, URL filtering, and search bridge")
 print("PASS: installer provisions WebKit/GTK and does not install Firefox")
+
+
+# Verify the official Aither OS release checker and Settings integration.
+import importlib.util
+UPDATE_CHECK = OVERLAY / "usr/local/lib/aither/update_check.py"
+SETTINGS = OVERLAY / "usr/local/bin/aither-settings"
+update_source = UPDATE_CHECK.read_text(encoding="utf-8")
+settings_source = SETTINGS.read_text(encoding="utf-8")
+compile(update_source, str(UPDATE_CHECK), "exec")
+compile(settings_source, str(SETTINGS), "exec")
+spec = importlib.util.spec_from_file_location("aither_update_check_test", UPDATE_CHECK)
+update_module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(update_module)
+release_data = update_module.parse_release({
+    "tag_name": "v0.2.0",
+    "name": "Aither OS 0.2.0",
+    "html_url": "https://github.com/AitherNexus/AitherOS/releases/tag/v0.2.0",
+    "published_at": "2027-01-01T00:00:00Z",
+    "assets": [
+        {
+            "name": "aither-os-c201.img.xz",
+            "browser_download_url": "https://github.com/AitherNexus/AitherOS/releases/download/v0.2.0/aither-os-c201.img.xz",
+        },
+        {
+            "name": "aither-os-c201.img.xz.sha256",
+            "browser_download_url": "https://github.com/AitherNexus/AitherOS/releases/download/v0.2.0/aither-os-c201.img.xz.sha256",
+        },
+    ],
+})
+require(release_data["tag"] == "v0.2.0", "Aither OS release tag was not parsed")
+require(release_data["image"]["name"].endswith(".img.xz"), "Aither OS image asset was not detected")
+require(release_data["checksum"]["name"].endswith(".sha256"), "Aither OS checksum asset was not detected")
+try:
+    update_module.parse_release({
+        "tag_name": "v9",
+        "html_url": "https://evil.example/releases/tag/v9",
+        "assets": [],
+    })
+except update_module.UpdateCheckError:
+    pass
+else:
+    raise AssertionError("Aither OS update checker accepted a release page from an untrusted host")
+require("check_latest_release" in settings_source and "threading.Thread" in settings_source,
+        "Aither Settings does not check releases asynchronously")
+require("Check for Aither OS updates" in settings_source,
+        "Aither Settings is missing its dedicated Aither OS update control")
+require("Open downloads" in settings_source,
+        "Aither Settings is missing its release/download action")
+require("Debian package updates" in settings_source,
+        "Debian package updates were not clearly separated from Aither OS image updates")
+print("PASS: Aither OS release metadata, trusted GitHub URLs, and Settings update controls")
