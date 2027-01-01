@@ -330,6 +330,12 @@ require(GREETER_BRANDING.is_file() and LOGIN_LOGO.is_file(),
 greeter_config = GREETER_BRANDING.read_text(encoding="utf-8")
 require("background=#211735" in greeter_config and "logo=/usr/share/pixmaps/aither-login.svg" in greeter_config,
         "LightDM greeter does not use Aither branding")
+USER_LIST = OVERLAY / "etc/lightdm/users.conf"
+user_list_source = USER_LIST.read_text(encoding="utf-8")
+require("hidden-users=nobody nobody4 noaccess debian" in user_list_source,
+        "LightDM must hide the Debian bootstrap account")
+require("minimum-uid=1000" in user_list_source,
+        "LightDM user chooser must exclude system accounts")
 require('"autologin-user=debian"' not in create_account_source,
         "Personal account setup must disable bootstrap auto-login")
 require('"user-session=aither\\n"' in create_account_source,
@@ -338,6 +344,8 @@ require('["usermod", "--lock", "debian"]' in create_account_source,
         "Personal account setup must lock the temporary Debian bootstrap account")
 require('"greeter-show-manual-login=true\\n"' in create_account_source,
         "Aither login screen must allow entering a local username")
+require('"greeter-hide-users=false\\n"' in create_account_source,
+        "Aither login screen must show the account chooser")
 require('entry.pw_name not in ("nobody", "debian")' in settings_source,
         "Aither Settings must not list the retired Debian bootstrap account")
 print("PASS: first-run bootstrap, Aither-branded login, personal account activation, and Debian account retirement")
