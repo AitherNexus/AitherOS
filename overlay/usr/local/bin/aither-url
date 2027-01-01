@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Dispatch safe aither:// links to built-in Aither OS applications."""
+import pathlib
+import subprocess
+import sys
+import urllib.parse
+
+APP_ROOT = pathlib.Path("/usr/local/bin")
+APPS = {
+    "home": "aither-home",
+    "settings": "aither-settings",
+    "files": "aither-files",
+    "web": "aither-web",
+    "notes": "aither-notes",
+    "clock": "aither-clock",
+    "ai": "aither-ai",
+    "paint": "aither-paint",
+    "task-manager": "aither-task-manager",
+}
+
+
+def resolve(uri):
+    parsed = urllib.parse.urlsplit(uri)
+    if parsed.scheme.lower() != "aither" or parsed.username or parsed.password:
+        raise ValueError("Only trusted aither:// links are supported.")
+    host = (parsed.hostname or "").lower()
+    query = urllib.parse.parse_qs(parsed.query, keep_blank_values=False)
+
+    if host == "app":
+        app_id = parsed.path.strip("/").split("/", 1)[0].lower()
+        host = app_id
+    if host == "search":
+        term = query.get("q", [""])[0].strip()
+        if not term:
+            raise ValueError("The search link needs a q= search phrase.")
+        return [str(APP_ROOT / APPS["web"]), term]
+    if host == "open":
+        target = query.get("url", [""])[0].strip()
+        target_parts = urllib.parse.urlsplit(target)
+        if target_parts.scheme not in ("http", "https") or not target_parts.hostname:
+            raise ValueError("aither://open only accepts an HTTP or HTTPS URL.")
+        return [str(APP_ROOT / APPS["web"]), target]
+    if host not in APPS:
+        raise ValueError("Unknown Aither link. Try aither://home, settings, files, web, notes, clock, ai, paint or task-manager.")
+    command = [str(APP_ROOT / APPS[host])]
+    if host == "files":
+        target = query.get("path", [""])[0].strip()
+        if target:
+            command.append(str(pathlib.Path(target).expanduser()))
+    return command
+
+
+def main():
+    if len(sys.argv) != 2:
+        print("Usage: aither-url aither://destination", file=sys.stderr)
+        return 2
+    try:
+        command = resolve(sys.argv[1])
+        if not pathlib.Path(command[0]).is_file():
+            raise ValueError("That Aither app is not installed.")
+        subprocess.Popen(command, close_fds=True)
+        return 0
+    except (OSError, ValueError) as exc:
+        print(f"Aither link error: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
