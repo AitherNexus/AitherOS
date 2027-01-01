@@ -56,6 +56,8 @@ def set_credential(username, secret, display_name="", method="password"):
         fcntl.flock(lock, fcntl.LOCK_EX)
         data = _read()
         salt = os.urandom(16)
+        previous = data["users"].get(username, {})
+        display_name = display_name or previous.get("display_name", "")
         data["users"][username] = {
             "salt": base64.b64encode(salt).decode("ascii"),
             "hash": base64.b64encode(_derive(secret, salt)).decode("ascii"),
@@ -81,6 +83,8 @@ def verify_credential(username, secret):
 
 
 def disable_user(username):
+    if not USERNAME.fullmatch(username):
+        raise ValueError("Invalid Aither username")
     STORE.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     with (STORE.parent / ".lock").open("a+") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
