@@ -102,7 +102,7 @@ packages = [
     "polkitd", "pkexec", "python3-tk", "python3-qrcode",
     "python3-pil", "iso-codes", "tzdata",
     "pocketsphinx", "pocketsphinx-en-us", "alsa-utils", "sox",
-    "libsox-fmt-all", "espeak-ng", "brightnessctl", "xdotool", "rofi",
+    "libsox-fmt-all", "espeak-ng", "brightnessctl", "xdotool", "rofi", "xbindkeys",
 ]
 match = re.search(r"(?m)^packages\s*=\s*\[", text)
 if not match:
@@ -139,7 +139,7 @@ test -f "$ROOT/overlay/etc/xdg/mimeapps.list" || fail "Aither package MIME assoc
 python3 - "$ROOT/overlay" <<'PY'
 import pathlib, sys
 root = pathlib.Path(sys.argv[1])
-for name in ("aither-home", "aither-settings", "aither-open-file", "aither-web", "aither-notes"):
+for name in ("aither-home", "aither-settings", "aither-open-file", "aither-web", "aither-notes", "aither-power-menu"):
     path = root / "usr/local/bin" / name
     compile(path.read_text(encoding="utf-8"), str(path), "exec")
 print("Validated the Aither desktop shell, Settings, file handler, Web browser, and Notes.")
