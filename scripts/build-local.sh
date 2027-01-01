@@ -45,6 +45,16 @@ python3 "$ROOT/scripts/test-application-handler.py"
 log "Building bundled Aither applications as .aither packages"
 python3 "$ROOT/scripts/build-builtin-aither-apps.py" --output-dir "$ROOT/overlay/usr/local/share/aither/packages"
 
+if ! command -v qemu-system-arm >/dev/null 2>&1; then
+  if command -v apt-get >/dev/null 2>&1 && command -v sudo >/dev/null 2>&1; then
+    log "Installing QEMU ARM system emulator for the required boot smoke test"
+    sudo apt-get update
+    sudo apt-get install -y qemu-system-arm
+  else
+    fail "QEMU ARM system emulator is missing. Install qemu-system-arm, then rerun the build."
+  fi
+fi
+
 log "Preparing the upstream C201PA build tool"
 if [[ ! -d "$BOOT2DEB_DIR/.git" ]]; then
   git clone --depth 1 https://github.com/gregordinary/boot2deb.git "$BOOT2DEB_DIR"
