@@ -136,7 +136,9 @@ test -f "$ROOT/overlay/etc/xdg/mimeapps.list" || fail "Aither package MIME assoc
 python3 - "$ROOT/overlay/usr/local/bin/aither-open-file" <<'PY'
 import pathlib, sys
 compile(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"), sys.argv[1], "exec")
-print("Validated the Aither application package handler.")
+web = pathlib.Path(sys.argv[1]).with_name("aither-web")
+compile(web.read_text(encoding="utf-8"), str(web), "exec")
+print("Validated the Aither application package handler and Aither Web.")
 PY
 test -f "$ROOT/overlay/etc/systemd/logind.conf.d/50-aither-power-key.conf" || fail "Aither power-key configuration is missing."
 sh -n "$ROOT/overlay/usr/local/bin/aither-keyboard-setup"
