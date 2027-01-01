@@ -138,7 +138,7 @@ packages = [
     "openbox", "lightdm", "lxpolkit",
     "thunar", "thunar-archive-plugin", "file-roller", "xterm", "htop", "arandr", "x11-xserver-utils", "xinput",
     "galculator", "orage", "ristretto", "xfce4-screenshooter", "mousepad",
-    "atril", "mpv", "xfce4-taskmanager", "blueman", "xarchiver", "network-manager-gnome", "xfce4-power-manager", "brightnessctl", "plymouth", "plymouth-themes",
+    "atril", "mpv", "xfce4-taskmanager", "blueman", "xarchiver", "network-manager-gnome", "xfce4-power-manager", "xfce4-settings", "brightnessctl", "plymouth", "plymouth-themes",
     "network-manager", "wpasupplicant", "wireless-regdb", "rfkill", "firmware-brcm80211", "dbus-x11", "sudo", "adb",
     "python3-gi", "gir1.2-gtk-3.0", "gir1.2-webkit2-4.1", "fonts-inter", "fonts-noto-core", "fonts-font-awesome",
     "papirus-icon-theme", "adwaita-icon-theme", "desktop-base",
