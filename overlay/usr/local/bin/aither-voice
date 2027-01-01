@@ -112,6 +112,9 @@ class AitherVoice:
 
         root.protocol("WM_DELETE_WINDOW", self.close)
         if "--wake" in sys.argv:
+            # Run the wake listener silently in the background; show the window
+            # only after the phrase is detected or an error needs attention.
+            root.withdraw()
             root.after(900, self.toggle_wake)
 
     def ui(self, callback, *args):
@@ -167,6 +170,7 @@ class AitherVoice:
         if not self.wake_enabled or self.wake_running or self.busy:
             return
         if not shutil.which("pocketsphinx") or not shutil.which("sox"):
+            self.ui(self.root.deiconify)
             self.ui(self.set_status, "Offline wake-word tools are missing. Re-run the Aither desktop installer.")
             return
         self.wake_running = True
@@ -201,12 +205,14 @@ class AitherVoice:
                     phrase = line.lower()
                 if "hey aither" in phrase or "hey either" in phrase or "hey ether" in phrase:
                     self.wake_running = False
+                    self.ui(self.root.deiconify)
                     self.ui(self.set_status, "Wake phrase detected. Aither is listening…")
                     self.ui(self.begin_session, True)
                     return
             if self.wake_enabled:
                 self.ui(self.set_status, "Wake-word listener stopped. Check that the microphone is available.")
         except (OSError, subprocess.SubprocessError) as exc:
+            self.ui(self.root.deiconify)
             self.ui(self.set_status, "Could not start wake-word listening: " + str(exc))
         finally:
             self.wake_running = False
