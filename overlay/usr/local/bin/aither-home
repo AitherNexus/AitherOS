@@ -519,7 +519,7 @@ class AitherDesktop:
                 escaped = False
             elif char == "\\":
                 escaped = True
-            elif char == "\\":
+            elif char == ":":
                 fields.append("".join(current))
                 current = []
             else:
@@ -650,7 +650,12 @@ class AitherDesktop:
                               "security": fields[2], "signal": fields[3]}
                     if not any(item["ssid"] == record["ssid"] for item in networks):
                         networks.append(record)
-                networks.sort(key=lambda item: (not item["active"], -int(item["signal"] or 0), item["ssid"].casefold()))
+                def signal_strength(item):
+                    try:
+                        return int(item["signal"])
+                    except (TypeError, ValueError):
+                        return 0
+                networks.sort(key=lambda item: (not item["active"], -signal_strength(item), item["ssid"].casefold()))
                 error = None
             except Exception as exc:
                 networks, error = [], str(exc)
