@@ -130,7 +130,7 @@ class Settings:
         self.account_list.pack(fill="x", padx=14, pady=(10, 6))
         actions = tk.Frame(account_box, bg=CARD)
         actions.pack(fill="x", padx=14, pady=(2, 12))
-        self.button(actions, "Add account", self.add_account).pack(side="left", padx=(0, 8))
+        self.button(actions, "Add new account", self.add_account).pack(side="left", padx=(0, 8))
         self.button(actions, "Remove selected", self.remove_account,
                     secondary=True).pack(side="left", padx=(0, 8))
         self.button(actions, "Switch user", self.switch_user,
@@ -207,14 +207,14 @@ class Settings:
 
     def add_account(self):
         username = simpledialog.askstring(
-            "Add account", "New username (letters, numbers, _ or -):",
+            "Add new account", "New username (letters, numbers, _ or -):",
             parent=self.root,
         )
         if username is None:
             return
         username = username.strip()
         if not re.fullmatch(r"[a-z_][a-z0-9_-]{0,30}", username):
-            messagebox.showerror("Add account", "That username is not valid.", parent=self.root)
+            messagebox.showerror("Add new account", "That username is not valid.", parent=self.root)
             return
         display = simpledialog.askstring(
             "Add account", "Name shown on the sign-in screen:",
