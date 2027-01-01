@@ -31,7 +31,7 @@ cat > "$CONFIG" <<'EOF'
   XF86AudioRaiseVolume
 
 # Aither and common shortcuts
-"xfce4-terminal"
+"xterm"
   Control+Alt + t
 "thunar"
   Mod4 + e
@@ -41,7 +41,7 @@ cat > "$CONFIG" <<'EOF'
   Mod4 + l
 "/usr/local/bin/aither-settings"
   Control+Alt + s
-"xfce4-taskmanager"
+"xterm -e htop"
   Control+Shift + Escape
 "/usr/local/bin/aither-power-menu"
   XF86PowerOff
