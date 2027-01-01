@@ -225,6 +225,14 @@ require(task_desktop["Desktop Entry"].get("Exec") == "/usr/bin/python3 /usr/loca
 require('("Task Manager", "TASK", ["/usr/bin/python3", "/usr/local/bin/aither-task-manager"])' in HOME_SOURCE,
         "Aither Home does not use the official Aither Task Manager")
 print("PASS: native Aither Task Manager implementation, launcher, and desktop registration")
+ui_theme = OVERLAY / "usr/local/lib/aither/ui_theme.py"
+require(ui_theme.is_file(), "Shared native Aither app theme helper is missing")
+ast.parse(ui_theme.read_text(encoding="utf-8"), filename="ui_theme.py")
+for themed_app in ("aither-settings", "aither-notes", "aither-paint", "aither-clock", "aither-task-manager"):
+    app_source = (OVERLAY / "usr/local/bin" / themed_app).read_text(encoding="utf-8")
+    require("apply_tk_theme(root)" in app_source,
+            f"{themed_app} does not apply the shared live light/dark theme")
+print("PASS: all built-in Tk apps follow Aither light and dark mode live")
 
 # Verify Chromebook hardware keys use the adaptive ALSA/backlight helper.
 hardware = OVERLAY / "usr/local/bin/aither-hardware-keys"
