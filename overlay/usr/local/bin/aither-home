@@ -31,7 +31,7 @@ APPS = [
     ("Text Editor", "TEXT", ["mousepad"]),
     ("PDF Reader", "PDF", ["atril"]),
     ("Media Player", "PLAY", ["mpv"]),
-    ("Task Manager", "TASK", ["/usr/local/bin/aither-task-manager"]),
+    ("Task Manager", "TASK", ["/usr/bin/python3", "/usr/local/bin/aither-task-manager"]),
     ("Power Manager", "POWER", ["xfce4-power-manager-settings"]),
     ("Bluetooth Manager", "BT", ["blueman-manager"]),
     ("Archive Manager", "ZIP", ["xarchiver"]),
