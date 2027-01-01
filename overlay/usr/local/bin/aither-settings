@@ -35,8 +35,11 @@ def apply(mode):
     config = pathlib.Path.home() / ".config/aither/theme"
     config.parent.mkdir(parents=True, exist_ok=True)
     config.write_text(mode + "\n", encoding="utf-8")
-    # Aither Desktop reads this file and applies its own palette live.
-    # No XFCE settings daemon or xfconf channel is required.
+    # Apply GTK, icon, window-manager and XSettings appearance immediately.
+    try:
+        subprocess.Popen(["/usr/local/bin/aither-apply-theme"])
+    except OSError:
+        pass
 
 
 def accounts():
@@ -183,7 +186,7 @@ class Settings:
             ("Keyboard", ["xterm", "-e", "setxkbmap", "-query"]),
             ("Mouse & Touchpad", ["xterm", "-e", "xinput", "--list"]),
             ("Power", ["xfce4-power-manager-settings"]),
-            ("Task Manager", ["xfce4-taskmanager"]),
+            ("Task Manager", ["/usr/local/bin/aither-task-manager"]),
         ]
         for i, (label, command) in enumerate(options):
             tk.Button(
