@@ -64,6 +64,23 @@ else
   git -C "$BOOT2DEB_DIR" pull --ff-only
 fi
 
+# Add a quiet graphical boot request to the stock 16 MiB C201 profile.
+# The stock firmware cannot fit the DRM display modules in its initramfs; the panel
+# becomes available after the USB root filesystem mounts. Plymouth then shows a splash
+# instead of leaving the user at a text console. Never switch to the 32 MiB libreboot profile.
+python3 - "$BOOT2DEB_DIR/devices/asus-c201.toml" <<'PYBOOT'
+import pathlib, sys
+path = pathlib.Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+if "kernel_cmdline =" not in text:
+    marker = "\\n[depthcharge]"
+    if marker not in text:
+        raise SystemExit("Could not locate the stock C201 depthcharge table.")
+    text = text.replace(marker, '\\nkernel_cmdline = "quiet splash vt.global_cursor_default=0"\\n' + marker, 1)
+path.write_text(text, encoding="utf-8")
+print("Configured quiet graphical boot for the original-firmware-compatible C201 profile.")
+PYBOOT
+
 # Automatic local login uses this account password only for sudo/admin checks.
 # The password itself is never written to the repository or build log; only its
 # SHA-512-crypt hash is stored in the temporary boot2deb config and image shadow.
@@ -120,7 +137,7 @@ packages = [
     "xserver-xorg-input-libinput",
     "openbox", "lightdm", "lightdm-gtk-greeter", "lxpolkit",
     "thunar", "thunar-archive-plugin", "file-roller", "xterm", "htop", "arandr", "x11-xserver-utils", "xinput",
-    "galculator", "orage", "ristretto", "xfce4-screenshooter", "mousepad",\n    "atril", "mpv", "xfce4-taskmanager", "pavucontrol", "blueman", "xarchiver", "network-manager-gnome", "plymouth", "plymouth-themes",
+    "galculator", "orage", "ristretto", "xfce4-screenshooter", "mousepad",\n    "atril", "mpv", "xfce4-taskmanager", "blueman", "xarchiver", "network-manager-gnome", "xfce4-power-manager", "brightnessctl", "plymouth", "plymouth-themes",
     "network-manager", "wpasupplicant", "wireless-regdb", "rfkill", "firmware-brcm80211", "dbus-x11", "sudo", "adb",
     "python3-gi", "gir1.2-gtk-3.0", "gir1.2-webkit2-4.1", "fonts-inter", "fonts-noto-core", "fonts-font-awesome",
     "papirus-icon-theme", "adwaita-icon-theme", "desktop-base",
