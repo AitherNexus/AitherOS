@@ -1,0 +1,2 @@
+# Grant the logged-in local desktop user access to Chromebook backlight control.
+SUBSYSTEM=="backlight", TAG+="uaccess"
