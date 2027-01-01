@@ -85,4 +85,14 @@ if '("PDF Reader", "PDF", ["atril"])' not in home_source or '("Media Player", "P
 if '"network-manager-gnome"' not in (root / "scripts/build-local.sh").read_text(encoding="utf-8"):
     raise AssertionError("Graphical NetworkManager tools are not included in the image")
 
+build_script = (root / "scripts/build-local.sh").read_text(encoding="utf-8")
+if 'kernel_cmdline = "quiet splash vt.global_cursor_default=0"' not in build_script:
+    raise AssertionError("The stock C201 boot profile is missing the graphical splash command line")
+if "asus-c201-libreboot" in build_script:
+    raise AssertionError("The build must remain compatible with the original Chromebook firmware")
+if '"plymouth"' not in build_script or '"plymouth-themes"' not in build_script:
+    raise AssertionError("Graphical boot splash packages are missing")
+if 'plymouth-set-default-theme spinner' not in (root / "overlay/etc/boot2deb/first-boot.d/30-aither-desktop").read_text(encoding="utf-8"):
+    raise AssertionError("Aither graphical boot splash is not configured")
+
 print("PASS: native Aither Login, mandatory first-run welcome, graphical authentication agent, and stable taskbar")
