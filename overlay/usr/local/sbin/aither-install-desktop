@@ -9,7 +9,7 @@ fi
 export DEBIAN_FRONTEND=noninteractive
 
 echo "Aither OS desktop setup"
-echo "This installs the desktop, browser, appearance settings, and first-run setup."
+echo "This installs the Aither desktop, native WebKit browser, appearance settings, and first-run setup."
 echo "Make sure Wi-Fi is connected before continuing."
 if ! getent hosts deb.debian.org >/dev/null 2>&1; then
   echo "No network connection detected."
@@ -22,7 +22,7 @@ apt-get install -y --no-install-recommends \
   xfce4 xfce4-goodies lightdm lightdm-gtk-greeter \
   thunar thunar-archive-plugin file-roller \
   xfce4-terminal network-manager-gnome \
-  firefox-esr \
+  python3-gi gir1.2-gtk-3.0 gir1.2-webkit2-4.1 \
   fonts-inter fonts-noto-core fonts-font-awesome papirus-icon-theme \
   desktop-base policykit-1 policykit-1-gnome \
   python3-tk python3-qrcode python3-pil iso-codes tzdata adwaita-icon-theme \
@@ -34,7 +34,7 @@ install -d -m 0755 /usr/local/share/aither
 install -d -m 0755 /etc/xdg/autostart /usr/share/applications
 
 # Ensure overlay utilities are executable after image assembly.
-chmod 0755 /usr/local/bin/aither-settings /usr/local/bin/aither-voice /usr/local/bin/aither-home /usr/local/bin/aither-notes /usr/local/bin/aither-clock /usr/local/bin/aither-ai /usr/local/bin/aither-device-pair /usr/local/bin/aither-start-home /usr/local/bin/aither-apply-theme /usr/local/sbin/aither-create-guest /usr/local/sbin/aither-create-account /usr/local/sbin/aither-apply-region /usr/local/bin/aither-open-file 2>/dev/null || true
+chmod 0755 /usr/local/bin/aither-settings /usr/local/bin/aither-voice /usr/local/bin/aither-home /usr/local/bin/aither-notes /usr/local/bin/aither-clock /usr/local/bin/aither-ai /usr/local/bin/aither-device-pair /usr/local/bin/aither-start-home /usr/local/bin/aither-apply-theme /usr/local/sbin/aither-create-guest /usr/local/sbin/aither-create-account /usr/local/sbin/aither-apply-region /usr/local/bin/aither-open-file /usr/local/bin/aither-web 2>/dev/null || true
 
 # Register Aither's .aither, .deb, .apk and .exe double-click handlers.
 if command -v update-mime-database >/dev/null 2>&1; then
