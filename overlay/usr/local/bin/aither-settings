@@ -20,6 +20,7 @@ MUTED = "#716981"
 LIB = "/usr/local/lib/aither"
 sys.path.insert(0, LIB)
 from update_check import check_latest_release, UpdateCheckError, RELEASES_URL
+from ui_theme import apply_tk_theme
 
 
 def current():
@@ -465,6 +466,7 @@ class Settings:
 def main():
     root = tk.Tk()
     Settings(root)
+    apply_tk_theme(root)
     root.mainloop()
 
 
