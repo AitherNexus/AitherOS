@@ -41,8 +41,10 @@ def _write(data):
 
 
 def set_credential(username, secret, display_name="", method="password"):
-    if not USERNAME.fullmatch(username):
+    if not isinstance(username, str) or not USERNAME.fullmatch(username):
         raise ValueError("Invalid Aither username")
+    if not isinstance(secret, str):
+        raise ValueError("Credential must be text")
     if method == "pin":
         valid = bool(re.fullmatch(r"\d{6,12}", secret))
     else:
@@ -69,7 +71,8 @@ def set_credential(username, secret, display_name="", method="password"):
 
 
 def verify_credential(username, secret):
-    if not USERNAME.fullmatch(username) or not secret or len(secret) > 1024:
+    if (not isinstance(username, str) or not USERNAME.fullmatch(username)
+            or not isinstance(secret, str) or not secret or len(secret) > 1024):
         return False
     try:
         record = _read()["users"].get(username)
@@ -83,7 +86,7 @@ def verify_credential(username, secret):
 
 
 def disable_user(username):
-    if not USERNAME.fullmatch(username):
+    if not isinstance(username, str) or not USERNAME.fullmatch(username):
         raise ValueError("Invalid Aither username")
     STORE.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     with (STORE.parent / ".lock").open("a+") as lock:
