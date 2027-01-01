@@ -220,9 +220,9 @@ ast.parse(task_source.read_text(encoding="utf-8"), filename="aither-task-manager
 task_desktop = configparser.ConfigParser(interpolation=None, strict=False)
 task_desktop.optionxform = str
 task_desktop.read(OVERLAY / "usr/share/applications/aither-task-manager.desktop", encoding="utf-8")
-require(task_desktop["Desktop Entry"].get("Exec") == "/usr/local/bin/aither-task-manager",
+require(task_desktop["Desktop Entry"].get("Exec") == "/usr/bin/python3 /usr/local/bin/aither-task-manager",
         "Aither Task Manager desktop entry does not launch the native app")
-require('("Task Manager", "TASK", ["/usr/local/bin/aither-task-manager"])' in HOME_SOURCE,
+require('("Task Manager", "TASK", ["/usr/bin/python3", "/usr/local/bin/aither-task-manager"])' in HOME_SOURCE,
         "Aither Home does not use the official Aither Task Manager")
 print("PASS: native Aither Task Manager implementation, launcher, and desktop registration")
 
@@ -234,9 +234,9 @@ keyboard_source = (OVERLAY / "usr/local/bin/aither-keyboard-setup").read_text(en
 for binding in ("XF86AudioMute", "XF86AudioLowerVolume", "XF86AudioRaiseVolume",
                 "XF86MonBrightnessDown", "XF86MonBrightnessUp"):
     require(binding in keyboard_source, f"Chromebook hardware key binding is missing: {binding}")
-require("aither-hardware-keys volume-up" in keyboard_source
-        and "aither-hardware-keys volume-down" in keyboard_source
-        and "aither-hardware-keys mute" in keyboard_source,
+require("/usr/bin/python3 /usr/local/bin/aither-hardware-keys volume-up" in keyboard_source
+        and "/usr/bin/python3 /usr/local/bin/aither-hardware-keys volume-down" in keyboard_source
+        and "/usr/bin/python3 /usr/local/bin/aither-hardware-keys mute" in keyboard_source,
         "Volume keys do not use the adaptive Aither audio handler")
 require('for card in range(0, 5)' in hardware_source and '("Master", "Speaker", "Headphone", "PCM", "DAC", "Playback")' in hardware_source,
         "Audio helper does not discover the available ALSA mixer control")
