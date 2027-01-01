@@ -1,0 +1,278 @@
+#!/usr/bin/python3
+"""Aither OS's native GTK greeter for LightDM.
+
+This is the user-facing sign-in application. LightDM remains the session/authentication
+broker; this program owns the complete Aither-branded login interface.
+"""
+import datetime
+import sys
+
+import gi
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+gi.require_version("LightDM", "1")
+from gi.repository import Gdk, GLib, Gtk, LightDM
+
+
+CSS = """
+* { font-family: Inter, 'DejaVu Sans', sans-serif; }
+window { background: #171126; color: #f8f5ff; }
+#backdrop { background: linear-gradient(135deg, #171126 0%, #24183c 55%, #302052 100%); }
+#brand { color: #ffffff; font-size: 30px; font-weight: 700; }
+#subtitle { color: #c8bddf; font-size: 13px; }
+#clock { color: #ffffff; font-size: 38px; font-weight: 600; }
+#date { color: #c8bddf; font-size: 14px; }
+#panel { background: rgba(255,255,255,0.075); border: 1px solid rgba(255,255,255,0.16); border-radius: 22px; padding: 28px; }
+#account { background: rgba(255,255,255,0.07); color: #f8f5ff; border: 1px solid rgba(255,255,255,0.13); border-radius: 14px; padding: 12px 16px; }
+#account:selected, #account:focus { background: #7654d6; border-color: #bba5ff; }
+entry { background: rgba(12,8,22,0.65); color: #ffffff; border: 1px solid #66558a; border-radius: 12px; padding: 13px; caret-color: #c5b4ff; }
+entry:focus { border-color: #b59aff; }
+button#login { background: #8b68e8; color: white; border: 0; border-radius: 12px; padding: 13px 22px; font-weight: 700; }
+button#login:hover { background: #a184f0; }
+button#secondary { background: transparent; color: #d7cafa; border: 1px solid rgba(255,255,255,0.2); border-radius: 10px; padding: 8px 12px; }
+#status { color: #e0d5ff; min-height: 22px; }
+#footer { color: #a99cbe; font-size: 11px; }
+"""
+
+class AitherGreeter:
+    def __init__(self):
+        self.greeter = LightDM.Greeter()
+        self.selected_user = None
+        self.prompt_pending = False
+        self.prompt_secret = True
+        self.users = []
+
+        self.window = Gtk.Window(title="Aither OS")
+        self.window.set_name("backdrop")
+        self.window.set_decorated(False)
+        self.window.set_position(Gtk.WindowPosition.CENTER)
+        self.window.connect("destroy", Gtk.main_quit)
+
+        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
+        outer.set_border_width(28)
+        self.window.add(outer)
+
+        header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        mark = Gtk.Label()
+        mark.set_markup('<span foreground="#ffffff" weight="bold" size="26000">A</span>')
+        mark.set_size_request(54, 54)
+        mark.get_style_context().add_class("suggested-action")
+        brand_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        brand = Gtk.Label(label="Aither OS", xalign=0)
+        brand.set_name("brand")
+        subtitle = Gtk.Label(label="A calmer place to start.", xalign=0)
+        subtitle.set_name("subtitle")
+        brand_box.pack_start(brand, False, False, 0)
+        brand_box.pack_start(subtitle, False, False, 0)
+        header.pack_start(mark, False, False, 0)
+        header.pack_start(brand_box, False, False, 0)
+        header.pack_end(Gtk.Label(label=""), True, True, 0)
+        outer.pack_start(header, False, False, 8)
+
+        center = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=34)
+        center.set_homogeneous(False)
+        outer.pack_start(center, True, True, 0)
+
+        left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        left.set_valign(Gtk.Align.CENTER)
+        self.clock = Gtk.Label()
+        self.clock.set_name("clock")
+        self.date = Gtk.Label()
+        self.date.set_name("date")
+        left.pack_start(self.clock, False, False, 0)
+        left.pack_start(self.date, False, False, 0)
+        center.pack_start(left, True, True, 0)
+
+        panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=13)
+        panel.set_name("panel")
+        panel.set_size_request(360, -1)
+        center.pack_start(panel, False, False, 0)
+
+        title = Gtk.Label(label="Welcome back")
+        title.set_xalign(0)
+        title.set_markup('<span foreground="#ffffff" weight="bold" size="18000">Welcome back</span>')
+        panel.pack_start(title, False, False, 0)
+        self.account_list = Gtk.FlowBox()
+        self.account_list.set_selection_mode(Gtk.SelectionMode.SINGLE)
+        self.account_list.set_max_children_per_line(2)
+        self.account_list.set_min_children_per_line(1)
+        self.account_list.set_row_spacing(8)
+        self.account_list.set_column_spacing(8)
+        self.account_list.connect("child-activated", self.on_account_activated)
+        panel.pack_start(self.account_list, False, False, 0)
+
+        self.username = Gtk.Entry()
+        self.username.set_placeholder_text("Username")
+        self.username.set_no_show_all(True)
+        panel.pack_start(self.username, False, False, 0)
+
+        self.password = Gtk.Entry()
+        self.password.set_visibility(False)
+        self.password.set_placeholder_text("Password")
+        self.password.set_input_purpose(Gtk.InputPurpose.PASSWORD)
+        self.password.connect("activate", self.on_login)
+        panel.pack_start(self.password, False, False, 0)
+
+        self.status = Gtk.Label(label="Choose your account to continue.")
+        self.status.set_name("status")
+        self.status.set_xalign(0)
+        self.status.set_line_wrap(True)
+        panel.pack_start(self.status, False, False, 0)
+
+        self.login_button = Gtk.Button(label="Sign in")
+        self.login_button.set_name("login")
+        self.login_button.connect("clicked", self.on_login)
+        panel.pack_start(self.login_button, False, False, 0)
+
+        manual = Gtk.Button(label="Use another account")
+        manual.set_name("secondary")
+        manual.connect("clicked", self.on_manual_login)
+        panel.pack_start(manual, False, False, 0)
+
+        footer = Gtk.Label(label="Aither OS  •  Your computer, your space")
+        footer.set_name("footer")
+        outer.pack_end(footer, False, False, 4)
+
+        provider = Gtk.CssProvider()
+        provider.load_from_data(CSS.encode("utf-8"))
+        Gtk.StyleContext.add_provider_for_screen(
+            Gdk.Screen.get_default(), provider,
+            Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+        )
+
+        self.user_list = LightDM.UserList.get_instance()
+        self.user_list.connect("user-added", self.on_user_list_changed)
+        self.user_list.connect("user-removed", self.on_user_list_changed)
+        self.user_list.connect("user-changed", self.on_user_list_changed)
+        self.refresh_users()
+
+        self.greeter.connect("show-prompt", self.on_prompt)
+        self.greeter.connect("show-message", self.on_message)
+        self.greeter.connect("authentication-complete", self.on_authentication_complete)
+        if not self.greeter.connect_to_daemon_sync():
+            raise RuntimeError("Aither Login could not connect to the sign-in service.")
+
+        self.update_clock()
+        GLib.timeout_add_seconds(30, self.update_clock)
+        self.window.show_all()
+        self.username.hide()
+        self.password.hide()
+        self.window.fullscreen()
+
+    def update_clock(self):
+        now = datetime.datetime.now()
+        self.clock.set_text(now.strftime("%I:%M %p").lstrip("0"))
+        self.date.set_text(now.strftime("%A, %B %-d"))
+        return True
+
+    def refresh_users(self, *_args):
+        for child in self.account_list.get_children():
+            self.account_list.remove(child)
+        self.users = []
+        for user in self.user_list.get_users():
+            name = user.get_name()
+            if not name or name in ("debian", "nobody", "nobody4", "noaccess"):
+                continue
+            if user.get_uid() < 1000 or user.get_uid() == 65534:
+                continue
+            self.users.append(user)
+            display = user.get_display_name() or user.get_real_name() or name
+            button = Gtk.Button(label=display)
+            button.set_name("account")
+            button.set_tooltip_text(name)
+            button.username = name
+            self.account_list.add(button)
+        self.account_list.show_all()
+        if self.users and self.selected_user is None:
+            self.select_user(self.users[0].get_name())
+        elif not self.users:
+            self.on_manual_login(None)
+
+    def on_user_list_changed(self, *_args):
+        GLib.idle_add(self.refresh_users)
+
+    def select_user(self, username):
+        self.selected_user = username
+        self.username.set_text(username)
+        self.username.hide()
+        self.password.set_text("")
+        self.password.show()
+        self.password.grab_focus()
+        self.status.set_text("Enter your password to sign in.")
+        self.prompt_pending = False
+
+    def on_account_activated(self, _flow, child):
+        button = child.get_child()
+        self.select_user(button.username)
+
+    def on_manual_login(self, _button):
+        self.selected_user = None
+        self.username.set_text("")
+        self.username.show()
+        self.password.set_text("")
+        self.password.show()
+        self.username.grab_focus()
+        self.status.set_text("Enter your local account username and password.")
+
+    def on_prompt(self, _greeter, text, prompt_type):
+        self.prompt_secret = prompt_type == LightDM.PromptType.SECRET
+        self.prompt_pending = True
+        def show():
+            self.status.set_text("Enter your password." if self.prompt_secret else str(text))
+            if self.prompt_secret:
+                self.password.show()
+                self.password.grab_focus()
+            else:
+                self.username.show()
+                self.username.grab_focus()
+            self.login_button.set_label("Continue")
+            return False
+        GLib.idle_add(show)
+
+    def on_message(self, _greeter, text, _message_type):
+        GLib.idle_add(self.status.set_text, str(text))
+
+    def on_login(self, *_args):
+        username = self.username.get_text().strip() if self.username.get_visible() else (self.selected_user or "")
+        if not username:
+            self.status.set_text("Choose an account or enter your username.")
+            return
+        if self.greeter.get_in_authentication() and self.prompt_pending:
+            response = self.password.get_text()
+            if not response:
+                self.status.set_text("Enter your password to continue.")
+                return
+            self.prompt_pending = False
+            self.password.set_text("")
+            if not self.greeter.respond(response):
+                self.status.set_text("The sign-in service did not accept the response. Try again.")
+            self.login_button.set_label("Signing in…")
+            return
+        self.selected_user = username
+        self.status.set_text("Signing in securely…")
+        self.login_button.set_sensitive(False)
+        self.greeter.authenticate(username)
+
+    def on_authentication_complete(self, greeter):
+        if greeter.get_is_authenticated():
+            self.status.set_text("Opening your Aither desktop…")
+            if not greeter.start_session_sync("aither"):
+                self.status.set_text("Could not start Aither Desktop. Please try again.")
+                self.login_button.set_sensitive(True)
+        else:
+            self.prompt_pending = False
+            self.status.set_text("That password was not accepted. Please try again.")
+            self.login_button.set_label("Sign in")
+            self.login_button.set_sensitive(True)
+            self.password.set_text("")
+            self.password.grab_focus()
+
+
+def main():
+    Gtk.init(sys.argv)
+    AitherGreeter()
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()
