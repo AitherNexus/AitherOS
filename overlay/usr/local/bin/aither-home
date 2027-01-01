@@ -1,205 +1,79 @@
 #!/usr/bin/env python3
-"""Responsive Aither OS application launcher.
-
-Designed for small ARM devices: uses only Python's standard Tkinter library.
-"""
-import os
-import shutil
-import subprocess
-import tkinter as tk
+"""AitherOS Liquid Glass desktop shell and application launcher."""
+import os, shutil, subprocess, tkinter as tk
 from tkinter import messagebox
 
-BG = "#f7f5ff"
-FG = "#211a35"
-PURPLE = "#7654d6"
-MUTED = "#716981"
-CARD = "#ffffff"
-BORDER = "#e8e2f1"
-
-# Commands are argument lists (never shell strings), so paths and arguments
-# remain safe and work correctly when they contain spaces.
-APPS = [
-    ("Files", "\uf07b", ["thunar"]),
-    ("Aither Browser", "\uf0ac", ["firefox-esr"]),
-    ("Notes", "\uf249", ["/usr/local/bin/aither-notes"]),
-    ("Photos", "\uf03e", ["ristretto"]),
-    ("Paint", "\uf1fc", ["mtpaint"]),
-    ("Screenshots", "\uf030", ["xfce4-screenshooter"]),
-    ("Clock", "\uf017", ["/usr/local/bin/aither-clock"]),
-    ("Settings", "\uf013", ["/usr/local/bin/aither-settings"]),
-    ("Aither AI", "\uf0d0", ["/usr/local/bin/aither-ai"]),
-    ("Aither Voice", "\uf130", ["/usr/local/bin/aither-voice"]),
-    ("Terminal", "\uf120", ["xfce4-terminal"]),
-    ("Calculator", "\uf1ec", ["galculator"]),
-    ("Calendar", "\uf073", ["orage"]),
-    ("Text Editor", "\uf15c", ["mousepad"]),
+BG="#17132a"; FG="#fbf9ff"; MUTED="#c7bfdc"; PURPLE="#a78bfa"
+GLASS="#302847"; GLASS2="#403454"; EDGE="#65577e"
+APPS=[
+ ("Aither Web","◉",["/usr/local/bin/aither-web"]),
+ ("Files","▣",["thunar"]),("Notes","✎",["/usr/local/bin/aither-notes"]),
+ ("Photos","▧",["ristretto"]),("Paint","◩",["mtpaint"]),
+ ("Screenshots","▤",["xfce4-screenshooter"]),("Clock","◷",["/usr/local/bin/aither-clock"]),
+ ("Settings","⚙",["/usr/local/bin/aither-settings"]),("Aither AI","✧",["/usr/local/bin/aither-ai"]),
+ ("Voice","◖",["/usr/local/bin/aither-voice"]),("Terminal","⌘",["xfce4-terminal"]),
+ ("Calculator","＋",["galculator"]),("Calendar","▦",["orage"]),("Text Editor","≡",["mousepad"])
 ]
-
-
-class AitherHome:
-    def __init__(self, root):
-        self.root = root
-        self.root.title("Aither Home")
-        self.root.geometry("760x620")
-        self.root.minsize(480, 420)
-        self.root.configure(bg=BG)
-        self.cards = []
-        self.visible_apps = []
-
-        header = tk.Frame(root, bg=BG)
-        header.pack(fill="x", padx=26, pady=(22, 12))
-        mark = tk.Label(
-            header, text="A", font=("Inter", 23, "bold"),
-            bg=PURPLE, fg="white", width=2, height=1,
-        )
-        mark.pack(side="left", padx=(0, 12))
-        heading = tk.Frame(header, bg=BG)
-        heading.pack(side="left", fill="x", expand=True)
-        tk.Label(
-            heading, text="Aither Home", font=("Inter", 22, "bold"),
-            bg=BG, fg=FG,
-        ).pack(anchor="w")
-        tk.Label(
-            heading, text="Your apps, all in one place.",
-            font=("Inter", 10), bg=BG, fg=MUTED,
-        ).pack(anchor="w")
-
-        search_wrap = tk.Frame(root, bg=BG)
-        search_wrap.pack(fill="x", padx=26, pady=(2, 12))
-        tk.Label(
-            search_wrap, text="\uf002", font=("FontAwesome", 12),
-            bg="white", fg=MUTED, padx=12,
-        ).pack(side="left", fill="y")
-        self.query = tk.StringVar()
-        self.search = tk.Entry(
-            search_wrap, textvariable=self.query, font=("Inter", 11),
-            relief="flat", bd=0, bg="white", fg=FG, insertbackground=FG,
-        )
-        self.search.pack(side="left", fill="x", expand=True, ipady=11, padx=(0, 8))
-        self.search.bind("<Return>", self.launch_first)
-        self.search.bind("<Escape>", self.clear_search)
-        self.query.trace_add("write", self.filter_apps)
-
-        # Scrollable app area keeps the launcher usable on small displays.
-        body = tk.Frame(root, bg=BG)
-        body.pack(fill="both", expand=True, padx=20, pady=(0, 4))
-        self.canvas = tk.Canvas(body, bg=BG, highlightthickness=0, bd=0)
-        scrollbar = tk.Scrollbar(body, orient="vertical", command=self.canvas.yview)
-        self.canvas.configure(yscrollcommand=scrollbar.set)
-        scrollbar.pack(side="right", fill="y")
-        self.canvas.pack(side="left", fill="both", expand=True)
-        self.grid_frame = tk.Frame(self.canvas, bg=BG)
-        self.window_id = self.canvas.create_window(
-            (0, 0), window=self.grid_frame, anchor="nw"
-        )
-        self.grid_frame.bind("<Configure>", self.update_scroll_region)
-        self.canvas.bind("<Configure>", self.resize_grid)
-        self.canvas.bind_all("<MouseWheel>", self.mousewheel)
-        self.canvas.bind_all("<Button-4>", lambda _e: self.canvas.yview_scroll(-1, "units"))
-        self.canvas.bind_all("<Button-5>", lambda _e: self.canvas.yview_scroll(1, "units"))
-
-        self.status = tk.Label(
-            root, text="Aither OS  •  Select an app to open it",
-            font=("Inter", 9), bg=BG, fg="#8a8298",
-        )
-        self.status.pack(pady=(4, 14))
-        self.render_apps(APPS)
-        root.bind("<Control-k>", lambda _e: self.search.focus_set())
-        root.bind("<Control-K>", lambda _e: self.search.focus_set())
-
-    def update_scroll_region(self, _event=None):
-        self.canvas.configure(scrollregion=self.canvas.bbox("all"))
-
-    def resize_grid(self, event):
-        self.canvas.itemconfigure(self.window_id, width=event.width)
-        self.render_apps(self.visible_apps)
-
-    def mousewheel(self, event):
-        if event.delta:
-            self.canvas.yview_scroll(-1 if event.delta > 0 else 1, "units")
-
-    def render_apps(self, apps):
-        for child in self.grid_frame.winfo_children():
-            child.destroy()
-        self.cards = []
-        self.visible_apps = apps
-        width = max(self.canvas.winfo_width(), 320)
-        columns = max(2, min(5, width // 138))
-        for index, (name, icon, command) in enumerate(apps):
-            card = tk.Frame(
-                self.grid_frame, bg=CARD, highlightthickness=1,
-                highlightbackground=BORDER,
-            )
-            card.grid(
-                row=index // columns, column=index % columns,
-                sticky="nsew", padx=6, pady=6,
-            )
-            launch = lambda cmd=command, title=name: self.open_app(title, cmd)
-            icon_button = tk.Button(
-                card, text=icon, font=("FontAwesome", 22),
-                fg=PURPLE, bg="#f1ecff", activebackground="#e8deff",
-                activeforeground=PURPLE, relief="flat", bd=0,
-                width=4, height=2, command=launch, cursor="hand2",
-            )
-            icon_button.pack(pady=(13, 6))
-            name_button = tk.Button(
-                card, text=name, font=("Inter", 9, "bold"),
-                fg=FG, bg=CARD, activebackground="#f8f6fc",
-                activeforeground=FG, relief="flat", bd=0,
-                command=launch, cursor="hand2", wraplength=120,
-            )
-            name_button.pack(fill="x", padx=4, pady=(0, 12))
-            self.cards.append(card)
-        for column in range(columns):
-            self.grid_frame.grid_columnconfigure(column, weight=1, uniform="apps")
-        self.update_scroll_region()
-
-    def filter_apps(self, *_):
-        query = self.query.get().strip().casefold()
-        matches = [app for app in APPS if query in app[0].casefold()]
-        self.render_apps(matches)
-        if matches:
-            self.status.configure(text=f"{len(matches)} app" + ("" if len(matches) == 1 else "s") + " found")
-        else:
-            self.status.configure(text="No apps found. Try a different search.")
-
-    def open_app(self, name, command):
-        executable = command[0]
-        available = (
-            shutil.which(executable) is not None
-            if not executable.startswith("/")
-            else os.path.isfile(executable)
-        )
-        if not available:
-            messagebox.showerror(
-                "Aither OS",
-                f"{name} is not installed or could not be found.\n\n"
-                "Connect to Wi-Fi and run the Aither desktop installer again.",
-                parent=self.root,
-            )
-            return
-        try:
-            subprocess.Popen(command, start_new_session=True)
-            self.status.configure(text=f"Opening {name}…")
-        except OSError as exc:
-            messagebox.showerror("Aither OS", f"Could not open {name}:\n{exc}", parent=self.root)
-
-    def launch_first(self, _event=None):
-        if self.visible_apps:
-            name, _icon, command = self.visible_apps[0]
-            self.open_app(name, command)
-        return "break"
-
-    def clear_search(self, _event=None):
-        self.query.set("")
-        return "break"
-
-
+class Desktop:
+ def __init__(self,root):
+  self.root=root; root.title("AitherOS"); root.geometry("1024x600"); root.minsize(640,420)
+  root.configure(bg=BG); root.attributes("-fullscreen",False)
+  self.canvas=tk.Canvas(root,bg=BG,highlightthickness=0); self.canvas.pack(fill="both",expand=True)
+  self.canvas.bind("<Configure>",self.draw)
+  self.query=tk.StringVar(); self.query.trace_add("write",lambda *_:self.render())
+  root.bind("<Control-k>",lambda e:self.search.focus_set()); root.bind("<Escape>",lambda e:self.query.set(""))
+  self.render()
+ def panel(self,x,y,w,h,fill=GLASS):
+  c=self.canvas;c.create_rectangle(x+2,y+3,x+w+2,y+h+3,fill="#100d1c",outline="")
+  c.create_rectangle(x,y,x+w,y+h,fill=fill,outline=EDGE,width=1)
+  c.create_line(x+12,y+1,x+w-12,y+1,fill="#82739d",width=1)
+ def draw(self,event=None):
+  self.render()
+ def render(self):
+  c=self.canvas;c.delete("all");w=max(self.root.winfo_width(),640);h=max(self.root.winfo_height(),420)
+  # Layered violet wallpaper and soft light fields create the glass desktop backdrop.
+  c.create_rectangle(0,0,w,h,fill=BG,outline="")
+  c.create_oval(w*.48,-h*.9,w*1.35,h*.7,fill="#292044",outline="")
+  c.create_oval(-w*.4,h*.45,w*.65,h*1.5,fill="#211a39",outline="")
+  self.panel(14,12,w-28,48,"#29213c")
+  c.create_text(32,36,text="A",fill="white",font=("Inter",17,"bold"))
+  c.create_text(62,36,text="AitherOS",fill=FG,font=("Inter",12,"bold"),anchor="w")
+  c.create_text(w-30,36,text="◉   Desktop     •     "+os.environ.get("USER","User"),fill=MUTED,font=("Inter",10),anchor="e")
+  # Main glass surface.
+  left=24; top=78; panelw=min(w-48,900); panelh=max(250,h-166)
+  self.panel(left,top,panelw,panelh,"#2a223d")
+  c.create_text(left+24,top+24,text="Welcome home",fill=FG,font=("Inter",21,"bold"),anchor="w")
+  c.create_text(left+24,top+52,text="Your Aither workspace",fill=MUTED,font=("Inter",10),anchor="w")
+  searchw=min(340,panelw-48)
+  self.search=tk.Entry(self.root,textvariable=self.query,bg="#433752",fg=FG,insertbackground=FG,relief="flat",font=("Inter",11))
+  c.create_window(left+24,top+86,anchor="nw",width=searchw,height=34,window=self.search)
+  c.create_text(left+36,top+103,text="⌕",fill=MUTED,font=("Inter",13),anchor="w")
+  self.search.lift()
+  apps=[a for a in APPS if self.query.get().casefold() in a[0].casefold()]
+  cols=max(2,min(6,int((panelw-48)//132))); starty=top+142
+  for i,(name,icon,cmd) in enumerate(apps):
+   x=left+24+(i%cols)*132;y=starty+(i//cols)*94
+   self.panel(x,y,116,78,"#40354f")
+   c.create_text(x+58,y+27,text=icon,fill="#d7c6ff",font=("DejaVu Sans",22,"bold"))
+   c.create_text(x+58,y+59,text=name,fill=FG,font=("Inter",9,"bold"))
+   c.create_rectangle(x,y,x+116,y+78,fill="",outline="",tags=("app",f"app{i}"))
+   c.tag_bind(f"app{i}","<Button-1>",lambda e,a=apps[i]:self.open_app(a))
+  # Floating dock.
+  dockw=min(w-60,650);dx=(w-dockw)//2;dy=h-66
+  self.panel(dx,dy,dockw,50,"#302741")
+  favorites=[a for a in APPS if a[0] in ("Aither Web","Files","Notes","Aither AI","Settings","Terminal")]
+  cell=dockw//len(favorites)
+  for i,a in enumerate(favorites):
+   c.create_text(dx+cell*i+cell/2,dy+25,text=a[1]+"  "+a[0],fill=FG,font=("Inter",9,"bold"),tags=(f"dock{i}",))
+   c.tag_bind(f"dock{i}","<Button-1>",lambda e,item=a:self.open_app(item))
+  c.create_text(w-26,h-8,text="Ctrl + K  Search apps",fill="#a99fbd",font=("Inter",8),anchor="e")
+ def open_app(self,app):
+  name,icon,cmd=app
+  exe=cmd[0]; available=shutil.which(exe) if not exe.startswith("/") else os.path.isfile(exe)
+  if not available:
+   messagebox.showerror("AitherOS",f"{name} is not installed.",parent=self.root);return
+  try:subprocess.Popen(cmd,start_new_session=True)
+  except OSError as exc:messagebox.showerror("AitherOS",str(exc),parent=self.root)
 def main():
-    root = tk.Tk()
-    AitherHome(root)
-    root.mainloop()
-
-
-if __name__ == "__main__":
-    main()
+ root=tk.Tk();Desktop(root);root.mainloop()
+if __name__=="__main__":main()
