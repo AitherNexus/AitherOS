@@ -54,8 +54,11 @@ def main():
                 raise SystemExit("Use a password containing 8–1024 characters.")
         elif not re.fullmatch(r"\\d{6,12}", secret):
             raise SystemExit("Use a PIN containing 6–12 digits.")
-        run("/usr/local/sbin/aither-authctl", "set-credential", username,
-            "--method", method)
+        subprocess.run(
+            ["/usr/local/sbin/aither-authctl", "set-credential", username,
+             "--method", method],
+            input=secret + "\\n", text=True, check=True,
+        )
         print("Aither credential updated.")
     elif action == "delete":
         try:
