@@ -342,44 +342,47 @@ class AitherDesktop:
         win.overrideredirect(True)
         win.configure(bg=colors["glass"], highlightthickness=1,
                       highlightbackground=colors["edge"])
-        win.geometry(f"340x430+14+{max(30,self.root.winfo_screenheight()-500)}")
+        screen_w, screen_h = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
+        menu_w, menu_h = min(420, screen_w - 16), min(520, screen_h - 48)
+        win.geometry(f"{menu_w}x{menu_h}+8+{max(8,screen_h-menu_h-42)}")
         tk.Label(win, text="Aither", font=("Inter", 19, "bold"),
-                 bg=colors["glass"], fg=colors["fg"]).pack(anchor="w", padx=18, pady=(16,2))
+                 bg=colors["glass"], fg=colors["fg"]).pack(anchor="w", padx=16, pady=(12,0))
         tk.Label(win, text="All apps", font=("Inter", 10),
-                 bg=colors["glass"], fg=colors["muted"]).pack(anchor="w", padx=18, pady=(0,8))
+                 bg=colors["glass"], fg=colors["muted"]).pack(anchor="w", padx=16, pady=(0,7))
         query = tk.StringVar()
         search = tk.Entry(win, textvariable=query, font=("Inter", 11), relief="flat",
                           bg=colors["tile"], fg=colors["fg"], insertbackground=colors["fg"])
-        search.pack(fill="x", padx=16, pady=(0,10), ipady=7)
-        listing_outer = tk.Frame(win, bg=colors["glass"])
-        listing_outer.pack(fill="both", expand=True, padx=12)
-        list_canvas = tk.Canvas(listing_outer, bg=colors["glass"], highlightthickness=0)
-        list_scroll = tk.Scrollbar(listing_outer, orient="vertical", command=list_canvas.yview)
-        list_canvas.configure(yscrollcommand=list_scroll.set)
-        list_scroll.pack(side="right", fill="y")
-        list_canvas.pack(side="left", fill="both", expand=True)
-        listing = tk.Frame(list_canvas, bg=colors["glass"])
-        listing_window = list_canvas.create_window((0, 0), window=listing, anchor="nw")
-        listing.bind("<Configure>", lambda _e: list_canvas.configure(scrollregion=list_canvas.bbox("all")))
-        list_canvas.bind("<Configure>", lambda event: list_canvas.itemconfigure(listing_window, width=event.width))
+        search.pack(fill="x", padx=14, pady=(0,8), ipady=6)
+        listing = tk.Frame(win, bg=colors["glass"])
+        listing.pack(fill="both", expand=True, padx=10, pady=2)
+        listing.grid_columnconfigure(0, weight=1, uniform="app")
+        listing.grid_columnconfigure(1, weight=1, uniform="app")
         def populate(*_):
-            for child in listing.winfo_children(): child.destroy()
-            for app in APPS:
-                if query.get().casefold() not in app[0].casefold(): continue
+            for child in listing.winfo_children():
+                child.destroy()
+            matches = [app for app in APPS if query.get().casefold() in app[0].casefold()]
+            for index, app in enumerate(matches):
                 name, short, _command = app
-                button = tk.Button(listing, text=f"   {short}      {name}",
-                                   anchor="w", font=("Inter", 10, "bold"),
-                                   bg=colors["tile"], fg=colors["fg"],
-                                   activebackground=colors["edge"], relief="flat",
-                                   command=lambda selected=app: (win.destroy(), self.open_app(selected)))
-                button.pack(fill="x", pady=3, ipady=7)
+                button = tk.Button(
+                    listing, text=f"{short}  ·  {name}", anchor="w",
+                    font=("Inter", 9, "bold"), bg=colors["tile"], fg=colors["fg"],
+                    activebackground=colors["edge"], relief="flat", bd=0,
+                    padx=9, pady=5,
+                    command=lambda selected=app: (win.destroy(), self.open_app(selected)),
+                )
+                button.grid(row=index // 2, column=index % 2, sticky="ew",
+                            padx=3, pady=3)
+            if not matches:
+                tk.Label(listing, text="No apps found", bg=colors["glass"],
+                         fg=colors["muted"], font=("Inter", 10)).grid(
+                             row=0, column=0, columnspan=2, pady=18)
         query.trace_add("write", populate)
         populate()
         search.focus_set()
         win.bind("<Escape>", lambda _e: win.destroy())
         tk.Button(win, text="Settings", command=lambda: (win.destroy(), self.open_app(settings_app())),
                   bg=colors["accent"], fg=colors["accent_text"], relief="flat").pack(
-                      fill="x", padx=14, pady=12, ipady=6)
+                      fill="x", padx=12, pady=9, ipady=5)
 
     def open_quick_settings(self):
         if getattr(self, "quick_window", None) and self.quick_window.winfo_exists():
@@ -566,10 +569,8 @@ class AitherDesktop:
             relief="flat", highlightthickness=1, highlightbackground=colors["edge"],
             font=("Inter", 10), activestyle="none",
         )
-        wifi_scroll = tk.Scrollbar(list_area, orient="vertical", command=self.wifi_list.yview)
-        self.wifi_list.configure(yscrollcommand=wifi_scroll.set)
-        self.wifi_list.pack(side="left", fill="both", expand=True)
-        wifi_scroll.pack(side="right", fill="y")
+        self.wifi_list.configure(height=8)
+        self.wifi_list.pack(fill="both", expand=True)
         self.wifi_list.bind("<<ListboxSelect>>", self.select_wifi_network)
         connect_box = tk.Frame(self.quick_body, bg=colors["glass"])
         connect_box.pack(fill="x", padx=16, pady=(0, 14))
