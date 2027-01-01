@@ -283,7 +283,7 @@ class Settings:
         )
         if new_password is None:
             return
-        if not 8 <= len(new_password) <= 1024 or "\\n" in new_password or "\\r" in new_password:
+        if not 8 <= len(new_password) <= 1024 or "\n" in new_password or "\r" in new_password:
             messagebox.showerror(
                 "Add account", "Use 8–1024 characters without line breaks.",
                 parent=self.root,
