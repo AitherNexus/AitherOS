@@ -381,6 +381,8 @@ print("PASS: installer provisions WebKit/GTK and does not install Firefox")
 
 
 
+import importlib.util
+
 # Verify the registered aither:// URL protocol and its allowlisted dispatcher.
 AITHER_URL = OVERLAY / "usr/local/bin/aither-url"
 AITHER_URL_DESKTOP = OVERLAY / "usr/share/applications/aither-url-handler.desktop"
