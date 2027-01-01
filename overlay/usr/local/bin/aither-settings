@@ -7,6 +7,8 @@ import pwd
 import re
 import subprocess
 import tempfile
+import threading
+import webbrowser
 import tkinter as tk
 from tkinter import messagebox, simpledialog, filedialog
 
@@ -16,6 +18,8 @@ PURPLE = "#7654d6"
 CARD = "white"
 MUTED = "#716981"
 LIB = "/usr/local/lib/aither"
+sys.path.insert(0, LIB)
+from update_check import check_latest_release, UpdateCheckError, RELEASES_URL
 
 
 def current():
@@ -142,9 +146,30 @@ class Settings:
                     secondary=True).pack(side="left")
         self.refresh_accounts()
 
+        os_updates = self.card(
+            shell, "Aither OS updates",
+            "Check for official Aither OS releases. Full operating-system updates are installed by writing the new image; they are not applied like ordinary app updates.",
+        )
+        self.os_update_status = tk.Label(
+            os_updates, text="Release status has not been checked yet.",
+            font=("Inter", 9), bg=CARD, fg=MUTED, wraplength=620, justify="left",
+        )
+        self.os_update_status.pack(anchor="w", padx=14, pady=(9, 5))
+        os_update_actions = tk.Frame(os_updates, bg=CARD)
+        os_update_actions.pack(anchor="w", padx=14, pady=(5, 12))
+        self.os_check_button = self.button(
+            os_update_actions, "Check for Aither OS updates", self.check_os_updates
+        )
+        self.os_check_button.pack(side="left", padx=(0, 8))
+        self.os_release_button = self.button(
+            os_update_actions, "Open downloads", self.open_os_releases, secondary=True
+        )
+        self.os_release_button.pack(side="left")
+        self.latest_release_page = RELEASES_URL
+
         updates = self.card(
-            shell, "System updates",
-            "Check Debian security and software repositories and install available system updates.",
+            shell, "Debian package updates",
+            "Refresh the configured Debian repositories and install available security and software package updates.",
         )
         self.update_status = tk.Label(
             updates, text="Updates have not been checked yet.",
@@ -330,6 +355,53 @@ class Settings:
         except FileNotFoundError:
             messagebox.showerror(
                 "Switch user", "The LightDM user switcher is not installed.", parent=self.root
+            )
+
+    def check_os_updates(self):
+        self.os_check_button.configure(state="disabled")
+        self.os_update_status.configure(text="Checking the official Aither OS release channel…")
+        def worker():
+            try:
+                release = check_latest_release()
+                error = None
+            except UpdateCheckError as exc:
+                release = None
+                error = str(exc)
+            self.root.after(0, self.finish_os_update_check, release, error)
+        threading.Thread(target=worker, daemon=True).start()
+
+    def finish_os_update_check(self, release, error):
+        self.os_check_button.configure(state="normal")
+        if error:
+            self.os_update_status.configure(text=error)
+            return
+        if release is None:
+            self.latest_release_page = RELEASES_URL
+            self.os_update_status.configure(
+                text="No stable Aither OS release has been published yet. You can still view the project release page."
+            )
+            return
+        self.latest_release_page = release["page"]
+        image = release.get("image")
+        if image:
+            detail = "A downloadable system image is attached."
+        else:
+            detail = "The release page does not include a recognized system image yet."
+        published = release.get("published", "")
+        if published:
+            published = " Published: " + published[:10] + "."
+        self.os_update_status.configure(
+            text=f"Latest official release: {release['tag']} — {release['title']}. {detail}{published} A full image update requires a backup and reflashing."
+        )
+
+    def open_os_releases(self):
+        try:
+            webbrowser.open(self.latest_release_page, new=2)
+        except Exception as exc:
+            messagebox.showerror(
+                "Aither OS updates",
+                f"Could not open the release page: {exc}",
+                parent=self.root,
             )
 
     def start_update(self):
