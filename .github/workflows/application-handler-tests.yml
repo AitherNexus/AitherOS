@@ -14,6 +14,7 @@ on:
       - "overlay/usr/local/bin/aither-ai"
       - "overlay/usr/local/bin/aither-home"
       - "overlay/usr/local/bin/aither-voice"
+      - "overlay/usr/local/bin/aither-session"
       - "overlay/etc/xdg/autostart/aither-voice.desktop"
       - ".github/workflows/application-handler-tests.yml"
   pull_request:
@@ -27,6 +28,7 @@ on:
       - "overlay/usr/local/bin/aither-ai"
       - "overlay/usr/local/bin/aither-home"
       - "overlay/usr/local/bin/aither-voice"
+      - "overlay/usr/local/bin/aither-session"
       - "overlay/etc/xdg/autostart/aither-voice.desktop"
       - "scripts/test-application-handler.py"
       - ".github/workflows/application-handler-tests.yml"
