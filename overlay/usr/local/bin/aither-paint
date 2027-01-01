@@ -17,7 +17,7 @@ class Paint:
         self.undo_stack=[]
         self.items=[]
         self.build()
-        self.new_canvas()
+        self.new_canvas(confirm=False)
 
     def build(self):
         self.root.configure(bg="#f0edf8")
@@ -40,8 +40,8 @@ class Paint:
         self.surface.bind("<B1-Motion>",self.move)
         self.surface.bind("<ButtonRelease-1>",self.finish)
 
-    def new_canvas(self):
-        if hasattr(self,"surface"):
+    def new_canvas(self, confirm=True):
+        if confirm and hasattr(self,"surface"):
             if not messagebox.askyesno("New drawing","Clear the current drawing?",parent=self.root): return
             self.surface.delete("all")
         self.items=[]
