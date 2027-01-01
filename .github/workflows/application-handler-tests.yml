@@ -31,6 +31,8 @@ on:
       - "overlay/usr/local/bin/aither-web"
       - "overlay/usr/share/aither-web/**"
       - "overlay/usr/local/sbin/aither-install-desktop"
+      - "overlay/usr/local/bin/aither-settings"
+      - "overlay/usr/local/lib/aither/**"
       - "overlay/usr/local/bin/aither-ai"
       - "overlay/usr/local/bin/aither-home"
       - "overlay/usr/local/bin/aither-voice"
