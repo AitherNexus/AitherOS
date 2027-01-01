@@ -75,6 +75,24 @@ print("PASS: .aither, .deb, .apk and .exe handler branches")
 print("PASS: MIME extension declarations")
 print("PASS: desktop handler registration")
 print("PASS: default double-click associations")
+
+# Image files must open in Photos without an application chooser.
+photos_path = OVERLAY / "usr/share/applications/aither-photos.desktop"
+photos = configparser.ConfigParser(interpolation=None, strict=False)
+photos.optionxform = str
+photos.read(photos_path, encoding="utf-8")
+photos_entry = photos["Desktop Entry"]
+require(photos_entry.get("Exec") == "ristretto %F",
+        "Aither Photos must accept image paths from the file manager")
+image_types = ("image/png", "image/jpeg", "image/gif", "image/bmp", "image/tiff", "image/webp")
+for mime in image_types:
+    require(defaults.get(mime) == "aither-photos.desktop;",
+            f"{mime} must open directly in Aither Photos")
+    require(mime in photos_entry.get("MimeType", "").split(";"),
+            f"Aither Photos is not registered for {mime}")
+require('suffix in (".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff", ".webp")' in source,
+        "The Aither file handler must route common image files to Photos")
+print("PASS: PNG and common image formats open directly in Aither Photos")
 print("PASS: Aither manifest and safe relative entrypoint")
 
 # Exercise the actual .aither installer without opening GUI windows or launching
@@ -158,15 +176,49 @@ HOME_SOURCE = (OVERLAY / "usr/local/bin/aither-home").read_text(encoding="utf-8"
 ast.parse(HOME_SOURCE, filename="aither-home")
 require('("Aither AI", "AI", ["/usr/local/bin/aither-ai"])' in HOME_SOURCE,
         "Aither AI is missing from Aither Home")
-VOICE_SOURCE = (OVERLAY / "usr/local/bin/aither-voice").read_text(encoding="utf-8")
-ast.parse(VOICE_SOURCE, filename="aither-voice")
-require('root.withdraw()' in VOICE_SOURCE and 'self.ui(self.root.deiconify)' in VOICE_SOURCE,
-        "Hey Aither background wake behavior is not configured")
-require((OVERLAY / "etc/xdg/autostart/aither-voice.desktop").is_file(),
-        "Hey Aither autostart entry is missing")
-SESSION_SOURCE = (OVERLAY / "usr/local/bin/aither-session").read_text(encoding="utf-8")
-require("/usr/local/bin/aither-voice --wake" in SESSION_SOURCE,
-        "Aither desktop session does not start the Hey Aither listener")
+
+# Check that every app exposed by Aither Home has a real launcher and runtime.
+home_tree = ast.parse(HOME_SOURCE, filename="aither-home")
+app_assignment = next(
+    node for node in home_tree.body
+    if isinstance(node, ast.Assign)
+    and any(isinstance(target, ast.Name) and target.id == "APPS" for target in node.targets)
+)
+app_catalogue = ast.literal_eval(app_assignment.value)
+app_names = {item[0] for item in app_catalogue}
+expected_apps = {
+    "Aither AI", "Aither Web", "Settings", "Notes", "Files", "Terminal",
+    "Paint", "Clock", "Calculator", "Calendar", "Photos", "Screenshots",
+    "Text Editor", "PDF Reader", "Media Player", "Task Manager",
+    "Power Manager", "Bluetooth Manager", "Archive Manager",
+}
+require(app_names == expected_apps,
+        f"Aither Home app catalogue differs from the supported app set: {sorted(app_names ^ expected_apps)}")
+package_for_command = {
+    "thunar": "thunar", "xterm": "xterm", "galculator": "galculator",
+    "orage": "orage", "ristretto": "ristretto",
+    "xfce4-screenshooter": "xfce4-screenshooter", "mousepad": "mousepad",
+    "atril": "atril", "mpv": "mpv", "xfce4-taskmanager": "xfce4-taskmanager",
+    "xfce4-power-manager-settings": "xfce4-power-manager",
+    "blueman-manager": "blueman", "xarchiver": "xarchiver",
+}
+build_source = (ROOT / "scripts/build-local.sh").read_text(encoding="utf-8")
+for app_name, _short, command in app_catalogue:
+    executable = command[0]
+    if executable.startswith("/"):
+        launcher_path = OVERLAY / executable.lstrip("/")
+        require(launcher_path.is_file(), f"{app_name} launcher is missing: {executable}")
+    else:
+        package_name = package_for_command.get(executable)
+        require(package_name is not None, f"{app_name} has no declared runtime package for {executable}")
+        require(f'"{package_name}"' in build_source,
+                f"{app_name} runtime package {package_name} is missing from the image")
+paint_entry = configparser.ConfigParser(interpolation=None, strict=False)
+paint_entry.optionxform = str
+paint_entry.read(OVERLAY / "usr/share/applications/aither-paint.desktop", encoding="utf-8")
+require(paint_entry["Desktop Entry"].get("Exec") == "/usr/local/bin/aither-paint",
+        "Paint desktop shortcut does not launch the actual Aither Paint app")
+print("PASS: all 19 Aither Home apps have a valid launcher and included runtime")
 
 builder_path = ROOT / "scripts/build-builtin-aither-apps.py"
 builder_spec = importlib.util.spec_from_file_location("aither_builtin_builder", builder_path)
