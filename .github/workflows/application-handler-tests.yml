@@ -93,6 +93,8 @@ jobs:
 
       - name: Compile Python desktop applications
         run: |
+          python -m compileall -q overlay scripts
+          find overlay -type f -name '*.sh' -print0 | xargs -0 -r -n1 sh -n
           python -m py_compile overlay/usr/local/bin/aither-open-file
           python -m py_compile overlay/usr/local/bin/aither-web
           python -m py_compile overlay/usr/local/bin/aither-settings
