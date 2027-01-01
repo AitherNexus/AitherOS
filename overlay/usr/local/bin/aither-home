@@ -33,7 +33,7 @@ APPS = [
     ("PDF Reader", "PDF", ["atril"]),
     ("Media Player", "PLAY", ["mpv"]),
     ("Task Manager", "TASK", ["xfce4-taskmanager"]),
-    ("Audio Settings", "AUDIO", ["pavucontrol"]),
+    ("Power Manager", "POWER", ["xfce4-power-manager-settings"]),
     ("Bluetooth Manager", "BT", ["blueman-manager"]),
     ("Archive Manager", "ZIP", ["xarchiver"]),
 ]
@@ -483,7 +483,7 @@ class AitherDesktop:
             value = subprocess.check_output(["brightnessctl", "-m"], text=True,
                                             stderr=subprocess.DEVNULL, timeout=1.5)
             fields = value.strip().split(",")
-            return max(5, min(100, int(fields[3].rstrip("%")))) if len(fields) > 3 else 70
+            return max(5, min(100, int(fields[4].rstrip("%")))) if len(fields) > 4 else 70
         except Exception:
             return 70
 
@@ -601,17 +601,32 @@ class AitherDesktop:
             self.wifi_toggle.configure(text="Unavailable", state="disabled")
 
     def toggle_wifi(self):
-        try:
-            result = self._nmcli(["radio", "wifi", "off" if self.wifi_toggle.cget("text") == "Turn off" else "on"], timeout=4)
-            if result.returncode:
-                self.wifi_status.configure(text=result.stderr.strip() or "Could not change Wi-Fi state.")
-            else:
-                self.wifi_status.configure(text="Wi-Fi state updated.")
-                self._update_wifi_toggle()
-                if self.wifi_toggle.cget("text") == "Turn off":
-                    self.refresh_wifi_networks()
-        except Exception as exc:
-            self.wifi_status.configure(text=f"Wi-Fi error: {exc}")
+        enable = self.wifi_toggle.cget("text") != "Turn off"
+        self.wifi_toggle.configure(state="disabled")
+        self.wifi_status.configure(text="Updating Wi-Fi…")
+        def worker():
+            try:
+                result = self._nmcli(["radio", "wifi", "on" if enable else "off"], timeout=8)
+                error = result.stderr.strip() if result.returncode else None
+            except Exception as exc:
+                error = str(exc)
+            self.root.after(0, self.finish_wifi_toggle, enable, error)
+        threading.Thread(target=worker, daemon=True).start()
+
+    def finish_wifi_toggle(self, enabled, error):
+        if not hasattr(self, "wifi_toggle") or not self.wifi_toggle.winfo_exists():
+            return
+        self.wifi_toggle.configure(state="normal")
+        if error:
+            self.wifi_status.configure(text=error[:160])
+            return
+        self.wifi_toggle.configure(text="Turn off" if enabled else "Turn on")
+        self.wifi_status.configure(text="Wi-Fi is on. Scanning…" if enabled else "Wi-Fi is off.")
+        if enabled:
+            self.refresh_wifi_networks()
+        else:
+            self.wifi_list.delete(0, "end")
+            self.wifi_networks = []
 
     def refresh_wifi_networks(self):
         if not hasattr(self, "wifi_status") or not self.wifi_status.winfo_exists():
@@ -657,7 +672,7 @@ class AitherDesktop:
                 text=f"Connected to {active['ssid']}" if active else f"{len(networks)} networks found"
             )
             for item in networks:
-                lock = "  ·  Secured" if item["security"] else "  ·  Open"
+                lock = "  ·  Secured" if item["security"] not in ("", "--") else "  ·  Open"
                 connected = "✓  " if item["active"] else ""
                 self.wifi_list.insert("end", f"{connected}{item['ssid']}  ·  {item['signal']}%{lock}")
         self.wifi_connect.configure(state="normal")
@@ -669,7 +684,7 @@ class AitherDesktop:
             self.selected_wifi = None
             return
         self.selected_wifi = self.wifi_networks[selection[0]]
-        secure = bool(self.selected_wifi["security"])
+        secure = self.selected_wifi["security"] not in ("", "--")
         self.wifi_password.configure(state="normal")
         self.wifi_password.delete(0, "end")
         self.wifi_password.configure(show="•" if secure else "")
@@ -682,8 +697,8 @@ class AitherDesktop:
         if not network:
             self.wifi_status.configure(text="Select a network first.")
             return
-        password = self.wifi_password.get() if network["security"] else ""
-        if network["security"] and not password:
+        password = self.wifi_password.get() if network["security"] not in ("", "--") else ""
+        if network["security"] not in ("", "--") and not password:
             self.wifi_status.configure(text="Enter the network password to connect.")
             self.wifi_password.focus_set()
             return
