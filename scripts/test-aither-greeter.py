@@ -65,6 +65,11 @@ if 'signature = (tuple(windows[:6]), tuple(sorted(colors.items())))' not in home
     raise AssertionError("Aither Home taskbar does not cache its widget state")
 if "clock_button.configure" not in home:
     raise AssertionError("Aither Home taskbar clock is not updated without rebuilding controls")
+if "visible = APPS[:15]" not in home:
+    raise AssertionError("Aither desktop should show a larger app grid without scrolling")
+for shortcut in ('<Control-Escape>', '<Control-Alt-q>'):
+    if shortcut not in home:
+        raise AssertionError(f"Aither desktop shortcut is missing: {shortcut}")
 
 # Verify Wi-Fi is managed by the graphical Control Center, not a terminal emulator.
 home_source = (root / "overlay/usr/local/bin/aither-home").read_text(encoding="utf-8")
