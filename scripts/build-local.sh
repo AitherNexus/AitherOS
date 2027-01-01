@@ -41,6 +41,8 @@ PY
 
 log "Testing application double-click associations"
 python3 "$ROOT/scripts/test-application-handler.py"
+python3 "$ROOT/scripts/test-aither-identity.py"
+python3 "$ROOT/scripts/test-aither-greeter.py"
 
 log "Building bundled Aither applications as .aither packages"
 python3 "$ROOT/scripts/build-builtin-aither-apps.py" --output-dir "$ROOT/overlay/usr/local/share/aither/packages"
