@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Aither hardware media and brightness controls for Chromebook function keys."""
+import pathlib
+import re
+import subprocess
+import sys
+
+def run(args, timeout=3):
+    return subprocess.run(args, text=True, capture_output=True, timeout=timeout, check=False)
+
+def mixer():
+    for card in range(0, 5):
+        try:
+            result = run(["amixer", "-c", str(card), "scontrols"])
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        if result.returncode:
+            continue
+        names = re.findall(r"Simple mixer control '([^']+)'", result.stdout)
+        for wanted in ("Master", "Speaker", "Headphone", "PCM", "DAC", "Playback"):
+            if wanted in names:
+                return ["amixer", "-c", str(card), "-q", "sset", wanted], ["amixer", "-c", str(card), "get", wanted]
+        if names:
+            return ["amixer", "-c", str(card), "-q", "sset", names[0]], ["amixer", "-c", str(card), "get", names[0]]
+    return None, None
+
+def audio(action, value=None):
+    setter, getter = mixer()
+    if not setter:
+        raise RuntimeError("No ALSA playback control was found on any audio card.")
+    if action == "get":
+        output = run(getter).stdout
+        values = re.findall(r"\[(\d{1,3})%\]", output)
+        return int(values[-1]) if values else 50
+    if action == "mute":
+        result = run(setter + ["toggle"])
+    elif action in ("up", "down"):
+        delta = "5%+" if action == "up" else "5%-"
+        result = run(setter + [delta, "unmute"])
+    elif action == "set":
+        level = max(0, min(100, int(float(value))))
+        result = run(setter + [f"{level}%", "unmute"])
+    elif action == "unmute":
+        result = run(setter + ["unmute"])
+    else:
+        raise RuntimeError("Unsupported audio action.")
+    if result.returncode:
+        raise RuntimeError((result.stderr or result.stdout).strip() or "ALSA rejected the audio command.")
+    return 0
+
+def brightness(action):
+    try:
+        if action == "up":
+            args = ["brightnessctl", "set", "5%+"]
+        elif action == "down":
+            args = ["brightnessctl", "set", "5%-"]
+        else:
+            raise RuntimeError("Unsupported brightness action.")
+        result = run(args)
+        if result.returncode:
+            # Backlight permissions can vary by kernel; request a graphical PolicyKit grant.
+            result = run(["pkexec"] + args, timeout=15)
+        if result.returncode:
+            raise RuntimeError((result.stderr or result.stdout).strip() or "Backlight control was denied.")
+    except FileNotFoundError:
+        raise RuntimeError("brightnessctl is not installed.")
+
+def main():
+    if len(sys.argv) < 2:
+        raise SystemExit("Usage: aither-hardware-keys volume-up|volume-down|mute|volume-set|volume-get|brightness-up|brightness-down [value]")
+    action = sys.argv[1]
+    if action.startswith("volume-") or action == "mute":
+        if action == "volume-up": audio("up")
+        elif action == "volume-down": audio("down")
+        elif action == "mute": audio("mute")
+        elif action == "volume-set": audio("set", sys.argv[2])
+        elif action == "volume-get": print(audio("get"))
+        else: raise SystemExit("Unknown volume action.")
+    elif action == "brightness-up": brightness("up")
+    elif action == "brightness-down": brightness("down")
+    else: raise SystemExit("Unknown hardware-key action.")
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, RuntimeError, ValueError, IndexError) as exc:
+        print(f"Aither hardware control: {exc}", file=sys.stderr)
+        raise SystemExit(1)
