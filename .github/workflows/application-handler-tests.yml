@@ -12,6 +12,11 @@ on:
       - "overlay/usr/share/aither-web/**"
       - "overlay/usr/local/sbin/aither-install-desktop"
       - "overlay/usr/local/bin/aither-settings"
+      - "overlay/etc/boot2deb/first-boot.d/30-aither-desktop"
+      - "overlay/etc/lightdm/lightdm-gtk-greeter.conf"
+      - "overlay/usr/share/pixmaps/aither-login.svg"
+      - "overlay/usr/local/sbin/aither-create-account"
+      - "overlay/usr/local/lib/aither/account_admin.py"
       - "overlay/usr/local/lib/aither/**"
       - "overlay/usr/local/bin/aither-ai"
       - "overlay/usr/local/bin/aither-home"
@@ -65,6 +70,8 @@ jobs:
           python -m py_compile overlay/usr/local/bin/aither-open-file
           python -m py_compile overlay/usr/local/bin/aither-web
           python -m py_compile overlay/usr/local/bin/aither-settings
+          python -m py_compile overlay/usr/local/sbin/aither-create-account
+          python -m py_compile overlay/usr/local/lib/aither/account_admin.py
           python -m py_compile overlay/usr/local/lib/aither/update_check.py
 
       - name: Validate handlers, packages, Aither AI, voice, and browser
