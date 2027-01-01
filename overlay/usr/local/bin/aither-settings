@@ -178,12 +178,12 @@ class Settings:
         grid = tk.Frame(system, bg=CARD)
         grid.pack(fill="x", padx=10, pady=10)
         options = [
-            ("Wi-Fi & Network", ["xterm", "-e", "nmtui"]),
+            ("Wi-Fi & Network", ["nm-connection-editor"]),
             ("Display", ["arandr"]),
             ("Keyboard", ["xterm", "-e", "setxkbmap", "-query"]),
             ("Mouse & Touchpad", ["xterm", "-e", "xinput", "--list"]),
-            ("Power", ["xterm", "-e", "systemctl", "status", "logind"]),
-            ("Task Manager", ["xterm", "-e", "htop"]),
+            ("Power", ["xfce4-power-manager-settings"]),
+            ("Task Manager", ["xfce4-taskmanager"]),
         ]
         for i, (label, command) in enumerate(options):
             tk.Button(
