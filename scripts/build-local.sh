@@ -86,7 +86,7 @@ path.write_text(updated, encoding="utf-8")
 print("Configured a 3 GiB disk image to leave room for the Aither desktop and system packages.")
 PY
 
-log "Adding the Aither Liquid Glass desktop and custom Aither Web browser to the image package set"
+log "Adding the independent Aither desktop and custom Aither Web browser to the image package set"
 python3 - "$BOOT2DEB_DIR/base.toml" <<'PY'
 import pathlib, re, sys
 path = pathlib.Path(sys.argv[1])
@@ -94,14 +94,13 @@ text = path.read_text(encoding="utf-8")
 packages = [
     "xserver-xorg", "xserver-xorg-video-fbdev",
     "xserver-xorg-input-libinput",
-    "xfce4", "xfce4-goodies", "lightdm", "lightdm-gtk-greeter",
+    "openbox", "xfconf", "xfce4-settings", "xfce4-power-manager", "xfce4-taskmanager", "lightdm", "lightdm-gtk-greeter",
     "thunar", "thunar-archive-plugin", "file-roller", "xfce4-terminal",
     "network-manager", "dbus-x11", "sudo", "adb",
     "python3-gi", "gir1.2-gtk-3.0", "gir1.2-webkit2-4.1", "fonts-inter", "fonts-noto-core", "fonts-font-awesome",
     "papirus-icon-theme", "adwaita-icon-theme", "desktop-base",
     "polkitd", "pkexec", "python3-tk", "python3-qrcode",
-    "python3-pil", "iso-codes", "tzdata", "mtpaint", "ristretto",
-    "xfce4-screenshooter", "galculator", "orage", "mousepad",
+    "python3-pil", "iso-codes", "tzdata",
     "pocketsphinx", "pocketsphinx-en-us", "alsa-utils", "sox",
     "libsox-fmt-all", "espeak-ng", "brightnessctl", "xdotool", "rofi",
 ]
@@ -124,7 +123,8 @@ PY
 test -x "$ROOT/overlay/etc/boot2deb/first-boot.d/30-aither-desktop" || fail "The Aither desktop first-boot hook is missing or not executable."
 sh -n "$ROOT/overlay/etc/boot2deb/first-boot.d/30-aither-desktop"
 test -f "$ROOT/overlay/etc/lightdm/lightdm.conf.d/50-aither-autologin.conf" || fail "LightDM automatic-login configuration is missing."
-test -f "$ROOT/overlay/etc/xdg/autostart/aither-home.desktop" || fail "Aither Home autostart entry is missing."
+test -f "$ROOT/overlay/usr/share/xsessions/aither.desktop" || fail "The Aither desktop session entry is missing."
+test -f "$ROOT/overlay/usr/local/bin/aither-session" || fail "The Aither desktop session launcher is missing."
 test -f "$ROOT/overlay/etc/xdg/autostart/aither-voice.desktop" || fail "Aither Voice autostart entry is missing."
 test -f "$ROOT/overlay/etc/xdg/autostart/aither-keyboard.desktop" || fail "Aither keyboard autostart entry is missing."
 test -f "$ROOT/overlay/usr/local/bin/aither-keyboard-setup" || fail "Aither keyboard shortcut setup is missing."
@@ -136,13 +136,15 @@ test -f "$ROOT/overlay/usr/share/icons/hicolor/scalable/apps/aither-web.svg" || 
 test -f "$ROOT/overlay/usr/share/applications/aither-package-handler.desktop" || fail "Aither package handler desktop entry is missing."
 test -f "$ROOT/overlay/usr/share/mime/packages/aither-apps.xml" || fail "Aither package MIME definitions are missing."
 test -f "$ROOT/overlay/etc/xdg/mimeapps.list" || fail "Aither package MIME associations are missing."
-python3 - "$ROOT/overlay/usr/local/bin/aither-open-file" <<'PY'
+python3 - "$ROOT/overlay" <<'PY'
 import pathlib, sys
-compile(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"), sys.argv[1], "exec")
-web = pathlib.Path(sys.argv[1]).with_name("aither-web")
-compile(web.read_text(encoding="utf-8"), str(web), "exec")
-print("Validated the Aither application package handler and Aither Web.")
+root = pathlib.Path(sys.argv[1])
+for name in ("aither-home", "aither-settings", "aither-open-file", "aither-web", "aither-notes"):
+    path = root / "usr/local/bin" / name
+    compile(path.read_text(encoding="utf-8"), str(path), "exec")
+print("Validated the Aither desktop shell, Settings, file handler, Web browser, and Notes.")
 PY
+bash -n "$ROOT/overlay/usr/local/bin/aither-session"
 test -f "$ROOT/overlay/etc/systemd/logind.conf.d/50-aither-power-key.conf" || fail "Aither power-key configuration is missing."
 sh -n "$ROOT/overlay/usr/local/bin/aither-keyboard-setup"
 
