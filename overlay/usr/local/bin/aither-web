@@ -29,7 +29,7 @@ START_PAGE="file:///usr/share/aither-web/start.html"\n\nclass AitherWeb(Gtk.Wind
  def current(self):
   page=self.tabs.get_nth_page(self.tabs.get_current_page())
   return page.get_children()[0] if page else None
- def new_tab(self,_b=None,url="https://duckduckgo.com"):
+ def new_tab(self,_b=None,url=START_PAGE):
   view=WebKit2.WebView();view.connect("load-changed",self.loaded);view.connect("web-process-terminated",lambda *_:view.load_uri("about:blank"))
   sc=Gtk.ScrolledWindow();sc.add(view);label=Gtk.Label(label="New tab");self.tabs.append_page(sc,label);self.tabs.set_current_page(-1);view.load_uri(url);view.grab_focus();self.show_all()
  def loaded(self,view,event):
