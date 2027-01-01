@@ -33,6 +33,15 @@ Automatic sign-in is intended for a personally controlled device. Anyone with ph
 
 The Aither Account QR flow validates the signed-in Supabase user and returns the verified account identity to the setup wizard. It does not transmit a Linux password or store OAuth access/refresh tokens on the Chromebook. The current pairing API stores pending pair requests in process memory, so a Render restart expires active QR requests and this initial implementation is intended for a single API instance. The QR connection is currently used during first-run account setup; subsequent LightDM sign-ins use the local PIN/password. A QR-enabled LightDM greeter for every later login is not yet implemented.
 
+### Updates in Aither Settings
+
+Aither Settings separates two update channels:
+
+- **Aither OS updates** checks the official GitHub Releases page for a published system-image release and opens its release/download page. A full C201PA image update requires backing up files and reflashing removable media; it is not an in-place package operation.
+- **Debian package updates** refreshes the configured Debian repositories and installs package/security updates on the current installation.
+
+A release check can report that no stable release is published yet. This is different from Debian package updates, which can still be available independently.
+
 ## Safety
 
 - Test from removable USB media first.
