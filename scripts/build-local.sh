@@ -181,7 +181,7 @@ test -f "$ROOT/overlay/etc/xdg/mimeapps.list" || fail "Aither package MIME assoc
 python3 - "$ROOT/overlay" <<'PY'
 import pathlib, sys
 root = pathlib.Path(sys.argv[1])
-for name in ("aither-home", "aither-settings", "aither-open-file", "aither-web", "aither-notes", "aither-power-menu", "aither-paint"):
+for name in ("aither-home", "aither-settings", "aither-open-file", "aither-web", "aither-notes", "aither-power-menu", "aither-paint", "aither-task-manager", "aither-hardware-keys"):
     path = root / "usr/local/bin" / name
     compile(path.read_text(encoding="utf-8"), str(path), "exec")
 print("Validated the Aither desktop shell, Paint, Settings, file handler, Web browser, and Notes.")
