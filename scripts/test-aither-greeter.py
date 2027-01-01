@@ -65,8 +65,10 @@ if 'signature = (tuple(windows[:6]), tuple(sorted(colors.items())))' not in home
     raise AssertionError("Aither Home taskbar does not cache its widget state")
 if "clock_button.configure" not in home:
     raise AssertionError("Aither Home taskbar clock is not updated without rebuilding controls")
-if "visible = APPS[:15]" not in home:
-    raise AssertionError("Aither desktop should show a larger app grid without scrolling")
+if "visible = APPS" not in home or "draw_app_icon(c," not in home:
+    raise AssertionError("Every Aither desktop app must be shown with an illustrated icon")
+if 'draw_app_icon(icon, 19, 19, 32, name, colors)' not in home:
+    raise AssertionError("The full Start menu must show illustrated icons for every app")
 for shortcut in ('<Control-Escape>', '<Control-Alt-q>'):
     if shortcut not in home:
         raise AssertionError(f"Aither desktop shortcut is missing: {shortcut}")
