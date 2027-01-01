@@ -60,6 +60,12 @@ fi
 password_hash="$(printf '%s' "$AITHER_OS_PASSWORD" | openssl passwd -6 -stdin)"
 [[ "$password_hash" == '$6$'* ]] || fail "Could not create the initial account password hash."
 export AITHER_PASSWORD_HASH="$password_hash"
+
+# Keep the supplied first-boot password in a private temporary file for the
+# upstream QEMU boot test. It is removed on every exit and is never logged.
+TRY_PASSWORD_FILE="$BUILD_DIR/.aither-os-try-password"
+(umask 077; printf '%s\n' "$AITHER_OS_PASSWORD" > "$TRY_PASSWORD_FILE")
+trap 'rm -f "$TRY_PASSWORD_FILE"' EXIT
 python3 - "$BOOT2DEB_DIR/base.toml" <<'PY'
 import os, pathlib, re, sys
 path = pathlib.Path(sys.argv[1])
@@ -169,6 +175,11 @@ log "Running build-host preflight"
 boot2deb --root "$BOOT2DEB_DIR" doctor "$RECIPE"
 log "Building the Debian ARMv7 base image"
 CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" boot2deb --root "$BOOT2DEB_DIR" build "$RECIPE"
+log "Booting the freshly built C201 base image twice under QEMU"
+boot2deb --root "$BOOT2DEB_DIR" try "$RECIPE" --password-file "$TRY_PASSWORD_FILE" --timeout 1800
+rm -f "$TRY_PASSWORD_FILE"
+trap - EXIT
+log "QEMU first-boot and second-boot checks passed"
 log "Applying the Aither OS overlay and assembling the disk image"
 rm -f "$IMAGE" "$IMAGE.xz" "$IMAGE.xz.sha256" "$DIST_DIR/build-info.txt"
 boot2deb --root "$BOOT2DEB_DIR" press "$RECIPE" "$IMAGE" --copy-tree "$ROOT/overlay" --embed-image
