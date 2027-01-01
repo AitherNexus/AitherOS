@@ -8,7 +8,7 @@ import re
 import subprocess
 import tempfile
 import tkinter as tk
-from tkinter import messagebox, simpledialog
+from tkinter import messagebox, simpledialog, filedialog
 
 BG = "#f7f5ff"
 FG = "#211a35"
@@ -119,6 +119,21 @@ class Settings:
                 font=("Inter", 10), command=lambda: apply(self.theme.get()),
             ).pack(side="left", padx=8)
 
+        wallpaper_box = self.card(
+            shell, "Desktop background",
+            "Choose a picture for your Aither desktop. The background is saved separately for this account.",
+        )
+        wallpaper_actions = tk.Frame(wallpaper_box, bg=CARD)
+        wallpaper_actions.pack(fill="x", padx=14, pady=10)
+        self.button(wallpaper_actions, "Choose wallpaper", self.choose_wallpaper).pack(side="left", padx=(0, 8))
+        self.button(wallpaper_actions, "Use default background", self.clear_wallpaper,
+                    secondary=True).pack(side="left")
+        self.wallpaper_status = tk.Label(
+            wallpaper_box, text=self.wallpaper_label(), font=("Inter", 9),
+            bg=CARD, fg=MUTED, wraplength=600, justify="left",
+        )
+        self.wallpaper_status.pack(anchor="w", padx=14, pady=(0, 10))
+
         account_box = self.card(
             shell, "User accounts",
             "Create separate logins for family members. Each account has its own files and settings.",
@@ -198,6 +213,43 @@ class Settings:
             activeforeground=FG if secondary else "white",
             relief="flat", font=("Inter", 9, "bold"), padx=12, pady=8,
         )
+
+    def wallpaper_label(self):
+        path = pathlib.Path.home() / ".config/aither/wallpaper"
+        if not path.exists():
+            return "Using the built-in Aither background."
+        value = path.read_text(encoding="utf-8").strip()
+        return f"Current background: {pathlib.Path(value).name}" if value else "Using the built-in Aither background."
+
+    def choose_wallpaper(self):
+        source = filedialog.askopenfilename(
+            parent=self.root, title="Choose desktop background",
+            filetypes=[("Images", "*.png *.jpg *.jpeg *.webp *.gif"), ("All files", "*.*")],
+        )
+        if not source:
+            return
+        try:
+            target_dir = pathlib.Path.home() / ".local/share/aither"
+            target_dir.mkdir(parents=True, exist_ok=True)
+            suffix = pathlib.Path(source).suffix.lower() or ".png"
+            target = target_dir / ("desktop-wallpaper" + suffix)
+            import shutil
+            shutil.copy2(source, target)
+            config = pathlib.Path.home() / ".config/aither/wallpaper"
+            config.parent.mkdir(parents=True, exist_ok=True)
+            config.write_text(str(target) + "\n", encoding="utf-8")
+            self.wallpaper_status.configure(text=self.wallpaper_label())
+            messagebox.showinfo("Desktop background", "Your desktop background has been updated.", parent=self.root)
+        except OSError as exc:
+            messagebox.showerror("Desktop background", str(exc), parent=self.root)
+
+    def clear_wallpaper(self):
+        config = pathlib.Path.home() / ".config/aither/wallpaper"
+        try:
+            config.unlink(missing_ok=True)
+            self.wallpaper_status.configure(text=self.wallpaper_label())
+        except OSError as exc:
+            messagebox.showerror("Desktop background", str(exc), parent=self.root)
 
     def refresh_accounts(self):
         self.account_list.delete(0, "end")
