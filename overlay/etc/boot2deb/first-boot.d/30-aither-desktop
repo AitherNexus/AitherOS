@@ -58,6 +58,13 @@ if command -v update-mime-database >/dev/null 2>&1; then
     update-mime-database /usr/share/mime || true
 fi
 
+# Use Plymouth's lightweight spinner splash once the stock C201 display driver
+# becomes available after the USB root filesystem mounts.
+if command -v plymouth-set-default-theme >/dev/null 2>&1; then
+    plymouth-set-default-theme spinner || true
+    update-initramfs -u || true
+fi
+
 systemctl set-default graphical.target
 systemctl enable lightdm.service
 if systemctl list-unit-files NetworkManager.service --no-legend 2>/dev/null | grep -q NetworkManager.service; then
