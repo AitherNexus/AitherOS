@@ -5,15 +5,15 @@ set -eu
 log() { printf '%s\n' "[Aither OS desktop] $*"; }
 fail() { log "ERROR: $*"; exit 1; }
 
-for command in startxfce4 lightdm; do
+for command in openbox lightdm; do
     command -v "$command" >/dev/null 2>&1 || fail "$command is not installed in the image."
 done
-[ -f /usr/share/xsessions/xfce.desktop ] || fail "The XFCE desktop session file is missing."
+[ -f /usr/share/xsessions/aither.desktop ] || fail "The Aither desktop session file is missing."
 [ -f /etc/lightdm/lightdm.conf.d/50-aither-autologin.conf ] || fail "The Aither LightDM sign-in configuration is missing."
-chmod 0755 /usr/local/bin/aither-home /usr/local/bin/aither-web /usr/local/lib/lightdm/guest-account
+chmod 0755 /usr/local/bin/aither-home /usr/local/bin/aither-web /usr/local/bin/aither-session /usr/local/lib/lightdm/guest-account
 
 # Never silently bypass account authentication on the C201PA.
-printf '%s\n' '[Seat:*]' 'greeter-session=lightdm-gtk-greeter' 'greeter-hide-users=false' 'greeter-show-manual-login=false' 'greeter-allow-guest=true' 'allow-guest=true' 'guest-account-script=/usr/local/lib/lightdm/guest-account' 'user-session=xfce' > /etc/lightdm/lightdm.conf.d/50-aither-autologin.conf
+printf '%s\n' '[Seat:*]' 'greeter-session=lightdm-gtk-greeter' 'greeter-hide-users=false' 'greeter-show-manual-login=false' 'greeter-allow-guest=true' 'allow-guest=true' 'guest-account-script=/usr/local/lib/lightdm/guest-account' 'user-session=aither' > /etc/lightdm/lightdm.conf.d/50-aither-autologin.conf
 
 # Ensure the initial desktop account can administer the computer.
 if command -v usermod >/dev/null 2>&1; then
@@ -34,6 +34,6 @@ if systemctl list-unit-files NetworkManager.service --no-legend 2>/dev/null | gr
 fi
 systemctl disable dhcpcd.service 2>/dev/null || true
 
-log "Starting LightDM and the XFCE session."
+log "Starting LightDM and the independent Aither desktop session."
 systemctl start lightdm.service
-log "Graphical desktop enabled. LightDM will request the selected account password; Aither desktop shell and voice will start after sign-in."
+log "Graphical desktop enabled. LightDM will request the selected account password; the Aither desktop shell will start after sign-in."
