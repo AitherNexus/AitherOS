@@ -24,7 +24,7 @@ class Desktop:
   self.canvas=tk.Canvas(root,bg=BG,highlightthickness=0); self.canvas.pack(fill="both",expand=True)
   self.canvas.bind("<Configure>",self.draw)
   self.query=tk.StringVar(); self.query.trace_add("write",lambda *_:self.render())
-  self.search=tk.Entry(root,textvariable=self.query,bg="#ffffff",fg=FG,insertbackground=FG,relief="flat",font=("Inter",11))
+  self.search=tk.Entry(self.canvas,textvariable=self.query,bg="#ffffff",fg=FG,insertbackground=FG,relief="flat",font=("Inter",11))
   root.bind("<Control-k>",lambda e:self.search.focus_set()); root.bind("<Escape>",lambda e:self.query.set(""))
   self.render()
  def panel(self,x,y,w,h,fill=GLASS):
