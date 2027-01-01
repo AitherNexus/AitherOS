@@ -22,7 +22,18 @@ APPS = [
     ("Files", "FILE", ["thunar"]),
     ("Terminal", "TERM", ["xterm"]),
     ("Paint", "PAINT", ["/usr/local/bin/aither-paint"]),
+    ("Clock", "CLOCK", ["/usr/local/bin/aither-clock"]),
+    ("Calculator", "CALC", ["galculator"]),
+    ("Calendar", "CAL", ["orage"]),
+    ("Photos", "PHOTO", ["ristretto"]),
+    ("Screenshots", "SHOT", ["xfce4-screenshooter"]),
+    ("Text Editor", "TEXT", ["mousepad"]),
 ]
+
+
+def settings_app():
+    return next(app for app in APPS if app[0] == "Settings")
+
 
 def palette():
     mode = THEME_FILE.read_text(encoding="utf-8").strip() if THEME_FILE.exists() else "light"
@@ -48,7 +59,7 @@ class AitherDesktop:
         self.root.attributes("-fullscreen", True)
         self.root.bind("<Escape>", self.clear_search)
         self.root.bind("<Control-k>", lambda _e: self.search.focus_set())
-        self.root.bind("<Control-Alt-s>", lambda _e: self.open_app(APPS[1]))
+        self.root.bind("<Control-Alt-s>", lambda _e: self.open_app(settings_app()))
         self.query = tk.StringVar()
         self.query.trace_add("write", lambda *_: self.render())
         self.search = tk.Entry(
@@ -77,7 +88,7 @@ class AitherDesktop:
     def context_menu(self, event):
         menu = tk.Menu(self.root, tearoff=False)
         menu.add_command(label="Change desktop background", command=self.choose_wallpaper)
-        menu.add_command(label="Desktop settings", command=lambda: self.open_app(APPS[1]))
+        menu.add_command(label="Desktop settings", command=lambda: self.open_app(settings_app()))
         menu.add_command(label="Lock screen", command=self.lock_screen)
         menu.add_separator()
         menu.add_command(label="Sign out", command=self.sign_out)
@@ -204,9 +215,13 @@ class AitherDesktop:
                         anchor="nw", window=self.search)
 
         visible = [app for app in APPS if self.query.get().casefold() in app[0].casefold()]
+        if not self.query.get().strip():
+            visible = APPS[:8]
         columns = min(5, max(1, int((panel_w-60)//140)))
         tile_w = min(124, (panel_w-60-(columns-1)*14)//columns)
-        tile_h = 112
+        rows = max(1, (len(visible) + columns - 1) // columns)
+        available_h = max(70, panel_h - 168)
+        tile_h = max(52, min(112, (available_h - (rows-1)*8) // rows))
         start_x = x+30
         start_y = y+150
         for index, app in enumerate(visible):
@@ -214,19 +229,22 @@ class AitherDesktop:
             col = index % columns
             row = index // columns
             tx = start_x + col*(tile_w+14)
-            ty = start_y + row*(tile_h+12)
+            ty = start_y + row*(tile_h+8)
             c.create_rectangle(tx+2, ty+3, tx+tile_w+2, ty+tile_h+3,
                                fill=colors["shadow"], outline="")
             c.create_rectangle(tx, ty, tx+tile_w, ty+tile_h,
                                fill=colors["tile"], outline=colors["edge"], width=1,
                                tags=(f"tile-{index}",))
-            c.create_oval(tx+(tile_w-46)//2, ty+15, tx+(tile_w+46)//2, ty+61,
+            icon_size = min(46, max(24, tile_h-34))
+            icon_top = ty + 6
+            c.create_oval(tx+(tile_w-icon_size)//2, icon_top,
+                          tx+(tile_w+icon_size)//2, icon_top+icon_size,
                           fill=colors["accent"], outline="", tags=(f"tile-{index}",))
-            c.create_text(tx+tile_w//2, ty+38, text=short,
-                          fill=colors["accent_text"], font=("Inter", 8, "bold"),
+            c.create_text(tx+tile_w//2, icon_top+icon_size//2, text=short,
+                          fill=colors["accent_text"], font=("Inter", 7, "bold"),
                           tags=(f"tile-{index}",))
-            c.create_text(tx+tile_w//2, ty+83, text=name,
-                          fill=colors["fg"], font=("Inter", 10, "bold"),
+            c.create_text(tx+tile_w//2, ty+tile_h-13, text=name,
+                          fill=colors["fg"], font=("Inter", 9, "bold"),
                           tags=(f"tile-{index}",))
             c.tag_bind(f"tile-{index}", "<Button-1>",
                        lambda _e, selected=app: self.open_app(selected))
@@ -326,7 +344,7 @@ class AitherDesktop:
         populate()
         search.focus_set()
         win.bind("<Escape>", lambda _e: win.destroy())
-        tk.Button(win, text="Settings", command=lambda: (win.destroy(), self.open_app(APPS[1])),
+        tk.Button(win, text="Settings", command=lambda: (win.destroy(), self.open_app(settings_app())),
                   bg=colors["accent"], fg=colors["accent_text"], relief="flat").pack(
                       fill="x", padx=14, pady=12, ipady=6)
 
@@ -352,7 +370,7 @@ class AitherDesktop:
             ("Display", lambda: self.open_tool(["arandr"])),
             ("Wallpaper", self.choose_wallpaper),
             ("Light / Dark", self.toggle_theme),
-            ("Settings", lambda: self.open_app(APPS[1])),
+            ("Settings", lambda: self.open_app(settings_app())),
         ]
         for i,(label,fn) in enumerate(actions):
             tk.Button(grid,text=label,command=fn,bg=colors["tile"],fg=colors["fg"],
