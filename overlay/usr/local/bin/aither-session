@@ -10,6 +10,7 @@ mkdir -p "$HOME/.config/aither"
 openbox --replace &
 WM_PID=$!
 cleanup() {
+  pkill -x xbindkeys 2>/dev/null || true
   kill "$WM_PID" 2>/dev/null || true
 }
 trap cleanup EXIT INT TERM
