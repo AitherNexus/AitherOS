@@ -17,4 +17,6 @@ sleep 1
 if [[ -x /usr/local/bin/aither-keyboard-setup ]]; then
   /usr/local/bin/aither-keyboard-setup >/tmp/aither-keyboard-setup.log 2>&1 || true
 fi
-exec /usr/local/bin/aither-home
+/usr/local/bin/aither-home
+cleanup
+trap - EXIT INT TERM
