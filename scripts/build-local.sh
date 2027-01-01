@@ -72,7 +72,7 @@ config = config.replace(anchor, anchor + '\nfirst_boot_password_hash = "' + hash
 path.write_text(config.rstrip() + '\n', encoding="utf-8")
 PY
 unset AITHER_OS_PASSWORD AITHER_PASSWORD_HASH password_hash
-log "Configured the initial account password securely; automatic startup login will not ask for it."
+log "Configured the initial account password securely; LightDM will require it at sign-in."
 
 log "Increasing the C201 image capacity for the expanded desktop"
 python3 - "$BOOT2DEB_DIR/base.toml" <<'PY'
@@ -83,10 +83,10 @@ updated, count = re.subn(r'(?m)^image_size\s*=\s*"[^"]+"\s*$', 'image_size     =
 if count != 1:
     raise SystemExit("Could not safely set the boot2deb base image_size to 3G.")
 path.write_text(updated, encoding="utf-8")
-print("Configured a 3 GiB disk image to leave room for the XFCE desktop and system packages.")
+print("Configured a 3 GiB disk image to leave room for the Aither desktop and system packages.")
 PY
 
-log "Adding the Aither graphical desktop to the image package set"
+log "Adding the Aither Liquid Glass desktop and custom Aither Web browser to the image package set"
 python3 - "$BOOT2DEB_DIR/base.toml" <<'PY'
 import pathlib, re, sys
 path = pathlib.Path(sys.argv[1])
@@ -97,7 +97,7 @@ packages = [
     "xfce4", "xfce4-goodies", "lightdm", "lightdm-gtk-greeter",
     "thunar", "thunar-archive-plugin", "file-roller", "xfce4-terminal",
     "network-manager", "dbus-x11", "sudo", "adb",
-    "firefox-esr", "fonts-inter", "fonts-noto-core", "fonts-font-awesome",
+    "python3-gi", "gir1.2-gtk-3.0", "gir1.2-webkit2-4.1", "fonts-inter", "fonts-noto-core", "fonts-font-awesome",
     "papirus-icon-theme", "adwaita-icon-theme", "desktop-base",
     "polkitd", "python3-tk", "python3-qrcode",
     "python3-pil", "iso-codes", "tzdata", "mtpaint", "ristretto",
@@ -129,6 +129,7 @@ test -f "$ROOT/overlay/etc/xdg/autostart/aither-voice.desktop" || fail "Aither V
 test -f "$ROOT/overlay/etc/xdg/autostart/aither-keyboard.desktop" || fail "Aither keyboard autostart entry is missing."
 test -f "$ROOT/overlay/usr/local/bin/aither-keyboard-setup" || fail "Aither keyboard shortcut setup is missing."
 test -f "$ROOT/overlay/usr/local/bin/aither-open-file" || fail "Aither package handler is missing."
+test -f "$ROOT/overlay/usr/local/bin/aither-web" || fail "The custom Aither Web browser is missing."
 test -f "$ROOT/overlay/usr/share/applications/aither-package-handler.desktop" || fail "Aither package handler desktop entry is missing."
 test -f "$ROOT/overlay/usr/share/mime/packages/aither-apps.xml" || fail "Aither package MIME definitions are missing."
 test -f "$ROOT/overlay/etc/xdg/mimeapps.list" || fail "Aither package MIME associations are missing."
