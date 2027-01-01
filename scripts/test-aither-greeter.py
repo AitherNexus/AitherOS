@@ -82,6 +82,16 @@ if 'subprocess.Popen(["xterm", "-e", "nmtui"])' in home_source:
     raise AssertionError("Wi-Fi must not launch a terminal-based network UI")
 if '("PDF Reader", "PDF", ["atril"])' not in home_source or '("Media Player", "PLAY", ["mpv"])' not in home_source:
     raise AssertionError("The expanded built-in app catalogue is incomplete")
+if "tk.Scrollbar" in home_source or "yscrollcommand" in home_source:
+    raise AssertionError("Aither desktop must not require visible scrollbars")
+if "listing.grid(" not in home_source:
+    raise AssertionError("Aither app launcher must use a no-scrollbar app grid")
+
+setup_source = (root / "overlay/usr/local/share/aither/first-run.py").read_text(encoding="utf-8")
+if 'label(account,"Username")' not in setup_source or 'label(account,"Password")' not in setup_source or 'label(account,"Confirm password")' not in setup_source:
+    raise AssertionError("First-run setup must request username and password")
+if 'method":"password"' not in setup_source or "Local sign-in method" in setup_source or "PIN (6–12 digits)" in setup_source:
+    raise AssertionError("First-run setup must create a password-based local sign-in")
 if '"network-manager-gnome"' not in (root / "scripts/build-local.sh").read_text(encoding="utf-8"):
     raise AssertionError("Graphical NetworkManager tools are not included in the image")
 
