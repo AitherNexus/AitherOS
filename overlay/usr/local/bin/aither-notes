@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Simple local notes app; notes stay in the user's home directory."""
-import pathlib, tkinter as tk
+import pathlib, sys, tkinter as tk
 from tkinter import messagebox, simpledialog
+sys.path.insert(0, "/usr/local/lib/aither")
+from ui_theme import apply_tk_theme
 BG="#fbfaff";FG="#211a35";PURPLE="#7654d6"
 ROOT=pathlib.Path.home()/ "Documents"/"Aither Notes"
 def main():
@@ -32,5 +34,5 @@ def main():
  bar=tk.Frame(pane,bg=BG);bar.pack(fill="x",pady=(10,0))
  tk.Button(bar,text="New note",command=new,bg="#eee8ff",fg=PURPLE,relief="flat",padx=15,pady=8).pack(side="left")
  tk.Button(bar,text="Save note",command=save,bg=PURPLE,fg="white",relief="flat",padx=18,pady=8).pack(side="right")
- items.bind("<<ListboxSelect>>",load);refresh();root.mainloop()
+ items.bind("<<ListboxSelect>>",load);refresh();apply_tk_theme(root);root.mainloop()
 if __name__=="__main__":main()
