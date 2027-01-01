@@ -10,16 +10,33 @@ mkdir -p "$HOME/.config/aither"
 openbox --replace &
 WM_PID=$!
 VOICE_PID=""
+POLKIT_PID=""
 cleanup() {
   pkill -x xbindkeys 2>/dev/null || true
   if [[ -n "$VOICE_PID" ]]; then kill "$VOICE_PID" 2>/dev/null || true; fi
+  if [[ -n "$POLKIT_PID" ]]; then kill "$POLKIT_PID" 2>/dev/null || true; fi
   kill "$WM_PID" 2>/dev/null || true
 }
 trap cleanup EXIT INT TERM
+# Start a graphical PolicyKit authentication agent before setup uses pkexec.
+# Without an agent, pkexec falls back to a textual prompt and fails in this GUI session.
+if command -v lxpolkit >/dev/null 2>&1; then
+  lxpolkit >/tmp/aither-polkit.log 2>&1 &
+  POLKIT_PID=$!
+fi
 sleep 1
-# Run the Aither first-run region/time-zone setup inside the Aither session.
-if [[ ! -f "$HOME/.config/aither/first-run-complete" ]] && [[ -f /usr/local/share/aither/first-run.py ]]; then
-  python3 /usr/local/share/aither/first-run.py || true
+# First-run setup is mandatory. Never drop into the desktop if the wizard closes.
+FIRST_RUN_MARKER="$HOME/.config/aither/first-run-complete"
+FIRST_RUN_APP="/usr/local/share/aither/first-run.py"
+if [[ ! -f "$FIRST_RUN_MARKER" ]]; then
+  if [[ ! -f "$FIRST_RUN_APP" ]]; then
+    echo "Aither setup is missing: $FIRST_RUN_APP" >&2
+    exit 1
+  fi
+  while [[ ! -f "$FIRST_RUN_MARKER" ]]; do
+    /usr/bin/python3 "$FIRST_RUN_APP" || true
+    [[ -f "$FIRST_RUN_MARKER" ]] || sleep 2
+  done
 fi
 if [[ -x /usr/local/bin/aither-keyboard-setup ]]; then
   /usr/local/bin/aither-keyboard-setup >/tmp/aither-keyboard-setup.log 2>&1 || true
