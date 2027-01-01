@@ -1,0 +1,5 @@
+# Aither Identity is the password authority for local Aither accounts.
+# Root can use root-owned recovery paths; ordinary users never fall back to shadow.
+auth [success=done default=ignore] pam_succeed_if.so uid = 0
+auth requisite pam_exec.so expose_authtok quiet /usr/local/libexec/aither-pam-auth
+auth required pam_deny.so
