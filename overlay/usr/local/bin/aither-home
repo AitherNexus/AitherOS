@@ -35,7 +35,7 @@ APPS = [
     ("Power Manager", "POWER", ["xfce4-power-manager-settings"]),
     ("Bluetooth Manager", "BT", ["blueman-manager"]),
     ("Archive Manager", "ZIP", ["xarchiver"]),
-    ("Documents", "DOC", ["abiword"]),
+    ("Documents", "DOC", ["libreoffice", "--writer"]),
     ("Spreadsheets", "SHEET", ["gnumeric"]),
     ("Mail", "MAIL", ["claws-mail"]),
 ]
