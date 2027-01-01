@@ -8,18 +8,17 @@ on:
       - "overlay/usr/share/mime/packages/aither-apps.xml"
       - "overlay/usr/share/applications/aither-package-handler.desktop"
       - "overlay/etc/xdg/mimeapps.list"
-      - "scripts/test-application-handler.py"
-      - "scripts/build-builtin-aither-apps.py"
-      - "apps/aither-ai/**"
+      - "overlay/usr/local/bin/aither-web"
+      - "overlay/usr/share/aither-web/**"
+      - "overlay/usr/local/sbin/aither-install-desktop"
       - "overlay/usr/local/bin/aither-ai"
       - "overlay/usr/local/bin/aither-home"
       - "overlay/usr/local/bin/aither-voice"
       - "overlay/usr/local/bin/aither-session"
-      - "overlay/usr/local/bin/aither-web"
-      - "overlay/usr/share/aither-web/**"
-      - "overlay/usr/local/bin/aither-web"
-      - "overlay/usr/share/aither-web/**"
       - "overlay/etc/xdg/autostart/aither-voice.desktop"
+      - "apps/aither-ai/**"
+      - "scripts/build-builtin-aither-apps.py"
+      - "scripts/test-application-handler.py"
       - ".github/workflows/application-handler-tests.yml"
   pull_request:
     paths:
@@ -27,13 +26,16 @@ on:
       - "overlay/usr/share/mime/packages/aither-apps.xml"
       - "overlay/usr/share/applications/aither-package-handler.desktop"
       - "overlay/etc/xdg/mimeapps.list"
-      - "scripts/build-builtin-aither-apps.py"
-      - "apps/aither-ai/**"
+      - "overlay/usr/local/bin/aither-web"
+      - "overlay/usr/share/aither-web/**"
+      - "overlay/usr/local/sbin/aither-install-desktop"
       - "overlay/usr/local/bin/aither-ai"
       - "overlay/usr/local/bin/aither-home"
       - "overlay/usr/local/bin/aither-voice"
       - "overlay/usr/local/bin/aither-session"
       - "overlay/etc/xdg/autostart/aither-voice.desktop"
+      - "apps/aither-ai/**"
+      - "scripts/build-builtin-aither-apps.py"
       - "scripts/test-application-handler.py"
       - ".github/workflows/application-handler-tests.yml"
   workflow_dispatch:
@@ -43,7 +45,7 @@ permissions:
 
 jobs:
   test-application-handlers:
-    name: Verify double-click application handling
+    name: Verify Aither desktop and browser integration
     runs-on: ubuntu-24.04
     steps:
       - name: Check out Aither OS
@@ -54,8 +56,10 @@ jobs:
         with:
           python-version: "3.x"
 
-      - name: Compile the application handler
-        run: python -m py_compile overlay/usr/local/bin/aither-open-file
+      - name: Compile Python desktop applications
+        run: |
+          python -m py_compile overlay/usr/local/bin/aither-open-file
+          python -m py_compile overlay/usr/local/bin/aither-web
 
-      - name: Validate MIME types, desktop associations and package manifest rules
+      - name: Validate handlers, packages, Aither AI, voice, and browser
         run: python scripts/test-application-handler.py
