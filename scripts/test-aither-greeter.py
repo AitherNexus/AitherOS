@@ -113,6 +113,33 @@ if '"network-manager-gnome"' not in (root / "scripts/build-local.sh").read_text(
 
 build_script = (root / "scripts/build-local.sh").read_text(encoding="utf-8")
 
+# The owner chooses the first administrator password in setup; CI must never
+# require or inject a starter password. The bootstrap account receives only
+# narrowly scoped setup permissions and is locked after account creation.
+first_boot = (root / "overlay/etc/boot2deb/first-boot.d/30-aither-desktop").read_text(encoding="utf-8")
+account_creator = (root / "overlay/usr/local/sbin/aither-create-account").read_text(encoding="utf-8")
+workflow = (root / ".github/workflows/build.yml").read_text(encoding="utf-8")
+if "AITHER_OS_PASSWORD" in build_script or "AITHER_OS_PASSWORD" in workflow:
+    raise AssertionError("The image build must not require a starter-password secret")
+if "TRY_PASSWORD_FILE" in build_script or "openssl passwd" in build_script:
+    raise AssertionError("The image builder must not create a user-supplied bootstrap password")
+if 'boot2deb --root "$BOOT2DEB_DIR" try "$RECIPE" --timeout 1800' not in build_script:
+    raise AssertionError("QEMU must use boot2deb's per-image generated test credential")
+if '["sudo","-n","/usr/local/sbin/aither-apply-region",code,selected]' not in first_run_source:
+    raise AssertionError("Region setup must use the restricted bootstrap permission")
+if '["sudo","-n","/usr/local/sbin/aither-create-account"]' not in first_run_source:
+    raise AssertionError("First administrator creation must use the restricted bootstrap permission")
+if '["sudo","-n","/usr/bin/systemctl","reboot"]' not in first_run_source:
+    raise AssertionError("Setup completion must be able to reboot without a starter password")
+if "NOPASSWD: /usr/local/sbin/aither-apply-region *, /usr/local/sbin/aither-create-account, /usr/bin/systemctl reboot" not in first_boot:
+    raise AssertionError("Bootstrap sudo access must be restricted to setup and reboot actions")
+if '"--groups", "sudo,audio,video"' not in account_creator:
+    raise AssertionError("The first account must be created as the administrator")
+if "bootstrap_policy.write_text" not in account_creator or '["usermod", "--lock", "debian"]' not in account_creator:
+    raise AssertionError("Creating the first administrator must lock the bootstrap account and retire its setup permissions")
+if "AITHER_OS_PASSWORD" in workflow:
+    raise AssertionError("GitHub Actions must not request a starter-password secret")
+
 # Parse every embedded Python heredoc in the build script. Shell syntax checks alone
 # do not catch Python syntax errors inside these blocks.
 lines = build_script.splitlines()
