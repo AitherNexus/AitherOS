@@ -118,8 +118,9 @@ text = path.read_text(encoding="utf-8")
 packages = [
     "xserver-xorg", "xserver-xorg-video-fbdev",
     "xserver-xorg-input-libinput",
-    "openbox", "lightdm", "lightdm-gtk-greeter",
+    "openbox", "lightdm", "lightdm-gtk-greeter", "lxpolkit",
     "thunar", "thunar-archive-plugin", "file-roller", "xterm", "htop", "arandr", "x11-xserver-utils", "xinput",
+    "galculator", "orage", "ristretto", "xfce4-screenshooter", "mousepad",
     "network-manager", "wpasupplicant", "wireless-regdb", "rfkill", "firmware-brcm80211", "dbus-x11", "sudo", "adb",
     "python3-gi", "gir1.2-gtk-3.0", "gir1.2-webkit2-4.1", "fonts-inter", "fonts-noto-core", "fonts-font-awesome",
     "papirus-icon-theme", "adwaita-icon-theme", "desktop-base",
