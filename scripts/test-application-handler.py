@@ -315,7 +315,7 @@ print("PASS: Aither Home includes the bundled Aither AI launcher")
 BROWSER = OVERLAY / "usr/local/bin/aither-web"
 browser_source = BROWSER.read_text(encoding="utf-8")
 ast.parse(browser_source, filename=str(BROWSER))
-require("WebKit2.WebView.new_with_user_content_manager(manager)" in browser_source, "Aither Web is not using its own WebKit browser view")
+require("WebKit2.WebView.new_with_context(self.context)" in browser_source and "view.get_user_content_manager()" in browser_source, "Aither Web is not using its shared persistent WebKit browser profile")
 require("html.duckduckgo.com/html/" in browser_source, "Aither Web custom search provider is missing")
 require("def results_document(" in browser_source, "Aither Web does not render its own search-results page")
 require('register_script_message_handler("aitherSearch")' in browser_source and "aitherSearch.postMessage" in browser_source,
