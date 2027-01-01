@@ -1,82 +1,150 @@
 #!/usr/bin/env python3
-"""Aither Web: a lightweight, tabbed browser built for AitherOS."""
+"""Aither Web — AitherOS's own WebKit browser and branded web search."""
+import html
 import pathlib
-import sys
+import re
+import threading
 import urllib.parse
+import urllib.request
 
 import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("WebKit2", "4.1")
-from gi.repository import Gtk, WebKit2, Gdk
+from gi.repository import Gtk, WebKit2, Gdk, GLib
 
 START_PAGE = "file:///usr/share/aither-web/start.html"
+SEARCH_ENDPOINT = "https://html.duckduckgo.com/html/?q="
+
 
 def load_theme():
     path = pathlib.Path.home() / ".config/aither/theme"
     mode = path.read_text(encoding="utf-8").strip() if path.exists() else "light"
     if mode == "dark":
         return """
-        window { background: #171326; color: #f8f5ff; }
-        .toolbar { background: #28213a; padding: 8px; }
-        button { background: #382d50; color: #f8f5ff; border: 1px solid #5a4c72; border-radius: 11px; padding: 7px 12px; }
-        entry { background: #211a32; color: #fff; border: 1px solid #5a4c72; border-radius: 12px; padding: 9px 13px; }
+        window { background: #151321; color: #f6f2ff; }
+        .toolbar { background: #211d31; padding: 8px; }
+        button { background: #352c4b; color: #f6f2ff; border: 1px solid #514467; border-radius: 10px; padding: 7px 12px; }
+        entry { background: #171426; color: #fff; border: 1px solid #514467; border-radius: 10px; padding: 9px 13px; }
         """
     return """
-    window { background: #f0edf8; color: #2b2340; }
+    window { background: #f4f1fa; color: #29213f; }
     .toolbar { background: #ffffff; padding: 8px; }
-    button { background: #f5f1fc; color: #2b2340; border: 1px solid #ddd5eb; border-radius: 11px; padding: 7px 12px; }
-    entry { background: #ffffff; color: #2b2340; border: 1px solid #ddd5eb; border-radius: 12px; padding: 9px 13px; }
+    button { background: #f4f0fb; color: #302644; border: 1px solid #e1d9ed; border-radius: 10px; padding: 7px 12px; }
+    entry { background: #faf9fd; color: #29213f; border: 1px solid #e1d9ed; border-radius: 10px; padding: 9px 13px; }
     """
+
+
+class SearchParser(__import__("html.parser", fromlist=["HTMLParser"]).HTMLParser):
+    """Extract ordinary web results from DuckDuckGo's lightweight HTML page."""
+    def __init__(self):
+        super().__init__()
+        self.results = []
+        self.current = None
+        self.capture = None
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        classes = attrs.get("class", "").split()
+        if tag == "a" and "result__a" in classes:
+            self.current = {"title": "", "url": attrs.get("href", "")}
+            self.capture = "title"
+        elif self.current and tag in ("a", "div") and "result__snippet" in classes:
+            self.capture = "snippet"
+
+    def handle_data(self, data):
+        if self.current and self.capture:
+            self.current[self.capture] = (self.current.get(self.capture, "") + data).strip()
+
+    def handle_endtag(self, tag):
+        if self.current and tag == "a" and self.capture == "title":
+            self.capture = None
+        if self.current and tag == "div" and self.capture == "snippet":
+            self.capture = None
+        if self.current and self.current.get("title") and self.current.get("url"):
+            if self.current not in self.results:
+                self.results.append(self.current)
+                self.current = None
+                self.capture = None
+
+
+def results_document(query, results, error=None):
+    cards = []
+    for item in results[:12]:
+        url = item.get("url", "")
+        if url.startswith("//"):
+            url = "https:" + url
+        if not url.startswith(("https://", "http://")):
+            continue
+        title = html.escape(item.get("title") or url)
+        snippet = html.escape(item.get("snippet") or "Open this page to read more.")
+        domain = html.escape(urllib.parse.urlparse(url).netloc)
+        cards.append(
+            '<article><div class="domain">' + domain + '</div>'
+            '<a class="result-title" href="' + html.escape(url, quote=True) + '">' + title + '</a>'
+            '<p>' + snippet + '</p></article>'
+        )
+    if error:
+        body = '<div class="notice">' + html.escape(error) + '</div>'
+    elif cards:
+        body = "".join(cards)
+    else:
+        body = '<div class="notice">No results were returned. Try a different search phrase.</div>'
+    q = html.escape(query, quote=True)
+    return """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Search · Aither</title><style>
+    *{box-sizing:border-box}body{margin:0;background:#f6f4fa;color:#29213f;font:15px Inter,Arial,sans-serif}
+    header{background:#fff;border-bottom:1px solid #e9e3f1;padding:22px max(24px,calc((100% - 850px)/2))}
+    .brand{font-weight:800;color:#7956ce;letter-spacing:.2px;margin-bottom:16px}.search{display:flex;gap:8px;max-width:850px}
+    input{flex:1;min-width:0;border:1px solid #ded6eb;border-radius:13px;padding:13px 15px;font-size:16px;outline:none}
+    button{border:0;border-radius:12px;padding:0 22px;background:#7956ce;color:white;font-weight:700}
+    main{max-width:850px;margin:24px auto;padding:0 24px}.count{color:#81788f;font-size:13px;margin-bottom:18px}
+    article{padding:18px 0;border-bottom:1px solid #e8e2ef}.domain{font-size:12px;color:#827991;margin-bottom:6px}
+    .result-title{font-size:19px;color:#6445b2;text-decoration:none}.result-title:hover{text-decoration:underline}
+    article p{line-height:1.55;color:#625a70;margin:7px 0 0}.notice{padding:18px;background:white;border:1px solid #e8e2ef;border-radius:14px;color:#625a70}
+    @media(prefers-color-scheme:dark){body{background:#171522;color:#f4efff}header{background:#211d30;border-color:#393149}input{background:#171522;color:white;border-color:#514668}article{border-color:#393149}.domain,article p,.count{color:#b4a9c8}.result-title{color:#b7a0ff}.notice{background:#211d30;border-color:#393149}}
+    </style></head><body><header><div class="brand">AITHER SEARCH</div>
+    <form class="search" action="aither-search://search" method="get"><input name="q" value=" """ + q + """ "><button>Search</button></form></header>
+    <main><div class="count">Web results for <b>""" + q + """</b></div>""" + body + """</main></body></html>"""
+
 
 class AitherWeb(Gtk.Window):
     def __init__(self):
         super().__init__(title="Aither Web")
-        self.set_default_size(1100, 720)
+        self.set_default_size(1120, 760)
         self.set_wmclass("aither-web", "AitherWeb")
         provider = Gtk.CssProvider()
         provider.load_from_data(load_theme().encode("utf-8"))
         Gtk.StyleContext.add_provider_for_screen(
-            Gdk.Screen.get_default(), provider,
-            Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
+            Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
         )
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         self.add(outer)
-
         toolbar = Gtk.Box(spacing=7)
         toolbar.get_style_context().add_class("toolbar")
         outer.pack_start(toolbar, False, False, 0)
-
         brand = Gtk.Label()
-        brand.set_markup('<span foreground="#9b7be8" weight="bold" size="large">A</span>  <b>Aither Web</b>')
-        toolbar.pack_start(brand, False, False, 8)
-
-        for label, callback in [
-            ("Back", self.go_back), ("Forward", self.go_forward),
-            ("Reload", self.reload_page), ("Home", self.go_home),
-        ]:
+        brand.set_markup('<span foreground="#8d6bd7" weight="bold" size="large">A</span>  <b>Aither</b>')
+        toolbar.pack_start(brand, False, False, 10)
+        for label, callback in [("‹", self.go_back), ("›", self.go_forward),
+                                ("↻", self.reload_page), ("Home", self.go_home)]:
             button = Gtk.Button(label=label)
             button.connect("clicked", lambda _button, fn=callback: fn())
             toolbar.pack_start(button, False, False, 0)
-
         self.address = Gtk.Entry()
-        self.address.set_placeholder_text("Search or enter a web address")
+        self.address.set_placeholder_text("Search with Aither or enter a web address")
         self.address.connect("activate", self.navigate)
         toolbar.pack_start(self.address, True, True, 4)
-
         go = Gtk.Button(label="Go")
         go.connect("clicked", self.navigate)
         toolbar.pack_start(go, False, False, 0)
-
         new_tab = Gtk.Button(label="+")
         new_tab.set_tooltip_text("Open a new tab")
         new_tab.connect("clicked", lambda _button: self.add_tab())
         toolbar.pack_start(new_tab, False, False, 0)
-
         self.tabs = Gtk.Notebook()
         self.tabs.set_scrollable(True)
         self.tabs.connect("switch-page", self.on_switch_page)
         outer.pack_start(self.tabs, True, True, 0)
-
         self.add_tab(START_PAGE)
         self.connect("destroy", Gtk.main_quit)
         self.show_all()
@@ -92,6 +160,7 @@ class AitherWeb(Gtk.Window):
         view = WebKit2.WebView()
         view.connect("load-changed", self.on_load_changed)
         view.connect("notify::title", self.on_title_changed)
+        view.connect("decide-policy", self.on_decide_policy)
         scroller = Gtk.ScrolledWindow()
         scroller.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
         scroller.add(view)
@@ -102,6 +171,46 @@ class AitherWeb(Gtk.Window):
         view.grab_focus()
         self.show_all()
 
+    def on_decide_policy(self, view, decision, decision_type):
+        if decision_type == WebKit2.PolicyDecisionType.NAVIGATION_ACTION:
+            action = decision.get_navigation_action()
+            uri = action.get_request().get_uri()
+            if uri.startswith("aither-search://"):
+                decision.ignore()
+                query = urllib.parse.parse_qs(urllib.parse.urlparse(uri).query).get("q", [""])[0]
+                self.search(query)
+                return True
+        return False
+
+    def search(self, query):
+        query = query.strip()
+        if not query:
+            return
+        self.address.set_text("Searching: " + query)
+        view = self.current_view()
+        if not view:
+            return
+        def worker():
+            try:
+                request = urllib.request.Request(
+                    SEARCH_ENDPOINT + urllib.parse.quote_plus(query),
+                    headers={"User-Agent": "AitherWeb/1.0 (AitherOS; web search)"}
+                )
+                with urllib.request.urlopen(request, timeout=18) as response:
+                    source = response.read(2_000_000).decode("utf-8", "replace")
+                parser = SearchParser()
+                parser.feed(source)
+                document = results_document(query, parser.results)
+            except Exception as exc:
+                document = results_document(query, [], "Aither Search could not connect: " + str(exc))
+            GLib.idle_add(self.show_search_results, view, query, document)
+        threading.Thread(target=worker, daemon=True).start()
+
+    def show_search_results(self, view, query, document):
+        view.load_html(document, "https://aither-search.local/")
+        self.address.set_text("Search: " + query)
+        return False
+
     def on_switch_page(self, _notebook, page, _page_num):
         children = page.get_children()
         if children:
@@ -109,13 +218,15 @@ class AitherWeb(Gtk.Window):
 
     def on_load_changed(self, view, event):
         if event == WebKit2.LoadEvent.COMMITTED and view is self.current_view():
-            self.address.set_text(view.get_uri() or "")
+            uri = view.get_uri() or ""
+            if not uri.startswith("https://aither-search.local/"):
+                self.address.set_text(uri)
 
     def on_title_changed(self, view, _property):
-        page = self.tabs.get_nth_page(self.tabs.page_num(view.get_parent()))
-        if page is not None:
-            title = (view.get_title() or "Aither Web").strip()[:24]
-            self.tabs.set_tab_label_text(page, title)
+        parent = view.get_parent()
+        page_num = self.tabs.page_num(parent)
+        if page_num >= 0:
+            self.tabs.set_tab_label_text(parent, (view.get_title() or "Aither Web").strip()[:24])
 
     def navigate(self, _widget=None):
         value = self.address.get_text().strip()
@@ -125,7 +236,8 @@ class AitherWeb(Gtk.Window):
             if " " not in value and "." in value:
                 value = "https://" + value
             else:
-                value = "https://duckduckgo.com/?q=" + urllib.parse.quote(value)
+                self.search(value)
+                return
         view = self.current_view()
         if view:
             view.load_uri(value)
@@ -150,9 +262,11 @@ class AitherWeb(Gtk.Window):
         if view:
             view.load_uri(START_PAGE)
 
+
 def main():
     AitherWeb()
     Gtk.main()
+
 
 if __name__ == "__main__":
     main()
