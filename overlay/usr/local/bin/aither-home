@@ -20,7 +20,7 @@ APPS = [
     ("Aither Web", "WEB", ["/usr/local/bin/aither-web"]),
     ("Settings", "SET", ["/usr/local/bin/aither-settings"]),
     ("Notes", "NOTE", ["/usr/local/bin/aither-notes"]),
-    ("Files", "FILE", ["thunar"]),
+    ("Files", "FILE", ["/usr/bin/python3", "/usr/local/bin/aither-files"]),
     ("Terminal", "TERM", ["xterm"]),
     ("Paint", "PAINT", ["/usr/local/bin/aither-paint"]),
     ("Clock", "CLOCK", ["/usr/local/bin/aither-clock"]),
@@ -35,6 +35,8 @@ APPS = [
     ("Power Manager", "POWER", ["xfce4-power-manager-settings"]),
     ("Bluetooth Manager", "BT", ["blueman-manager"]),
     ("Archive Manager", "ZIP", ["xarchiver"]),
+    ("Documents", "DOC", ["abiword"]),
+    ("Spreadsheets", "SHEET", ["gnumeric"]),
 ]
 
 
