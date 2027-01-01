@@ -21,7 +21,6 @@ command -v git >/dev/null || fail "Git is missing. Install it with: sudo apt-get
 command -v xz >/dev/null || fail "xz is missing. Install it with: sudo apt-get install xz-utils"
 command -v cargo >/dev/null || fail "Rust/Cargo is missing. Install Rust with https://rustup.rs and reopen the terminal."
 command -v python3 >/dev/null || fail "Python 3 is required for overlay validation."
-command -v openssl >/dev/null || fail "OpenSSL is required to configure the initial account password."
 
 log "Checking Aither OS source files"
 [[ -d "$ROOT/overlay" ]] || fail "The overlay/ directory is missing. Run this from an AitherOS checkout."
@@ -63,6 +62,8 @@ if [[ ! -d "$BOOT2DEB_DIR/.git" ]]; then
 else
   git -C "$BOOT2DEB_DIR" pull --ff-only
 fi
+# Discard config edits from previous local builds; start from upstream generated-password defaults.
+git -C "$BOOT2DEB_DIR" restore --source=HEAD -- base.toml
 
 # Add quiet graphical boot arguments to the upstream depthcharge boot-method layer.
 # Keep the stock 16 MiB C201 profile; never use the libreboot-only profile.
@@ -82,39 +83,10 @@ path.write_text(updated, encoding="utf-8")
 print("Configured quiet graphical boot in the depthcharge boot-method layer.")
 PYBOOT
 
-# Automatic local login uses this account password only for sudo/admin checks.
-# The password itself is never written to the repository or build log; only its
-# SHA-512-crypt hash is stored in the temporary boot2deb config and image shadow.
-[[ -n "${AITHER_OS_PASSWORD:-}" ]] || fail "Set the AITHER_OS_PASSWORD environment variable (or GitHub Actions secret)."
-[[ "${#AITHER_OS_PASSWORD}" -ge 12 ]] || fail "AITHER_OS_PASSWORD must be at least 12 characters."
-password_hash="$(printf '%s' "$AITHER_OS_PASSWORD" | openssl passwd -6 -stdin)"
-[[ "$password_hash" == '$6$'* ]] || fail "Could not create the initial account password hash."
-export AITHER_PASSWORD_HASH="$password_hash"
-
-# Keep the supplied first-boot password in a private temporary file for the
-# upstream QEMU boot test. It is removed on every exit and is never logged.
-TRY_PASSWORD_FILE="$BUILD_DIR/.aither-os-try-password"
-(umask 077; printf '%s\n' "$AITHER_OS_PASSWORD" > "$TRY_PASSWORD_FILE")
-trap 'rm -f "$TRY_PASSWORD_FILE"' EXIT
-python3 - "$BOOT2DEB_DIR/base.toml" <<'PY'
-import os, pathlib, re, sys
-path = pathlib.Path(sys.argv[1])
-config = path.read_text(encoding="utf-8")
-hashed = os.environ["AITHER_PASSWORD_HASH"]
-def replace_one(text, pattern, replacement, description):
-    updated, count = re.subn(pattern, replacement, text, count=1, flags=re.M)
-    if count != 1:
-        raise SystemExit(f"Could not safely configure boot2deb setting: {description}")
-    return updated
-config = replace_one(config, r'^first_boot_password\s*=\s*"[^"]*"\s*$', 'first_boot_password = "supplied"', "first_boot_password")
-config = replace_one(config, r'^first_boot_password_expire\s*=\s*(?:true|false)\s*$', 'first_boot_password_expire = false', "first_boot_password_expire")
-config = re.sub(r'^first_boot_password_hash\s*=.*\n?', '', config, flags=re.M)
-anchor = 'first_boot_password = "supplied"'
-config = config.replace(anchor, anchor + '\nfirst_boot_password_hash = "' + hashed + '"', 1)
-path.write_text(config.rstrip() + '\n', encoding="utf-8")
-PY
-unset AITHER_OS_PASSWORD AITHER_PASSWORD_HASH password_hash
-log "Configured the initial account password securely; LightDM will require it at sign-in."
+# boot2deb generates a unique, expiring bootstrap credential per image. It is
+# used only by the QEMU first/second-boot test and is never uploaded as an artifact.
+# On real hardware LightDM auto-enters the setup wizard; a restricted sudoers policy
+# lets that wizard create the first administrator account without a starter password.
 
 log "Increasing the C201 image capacity for the expanded desktop"
 python3 - "$BOOT2DEB_DIR/base.toml" <<'PY'
@@ -207,9 +179,7 @@ boot2deb --root "$BOOT2DEB_DIR" doctor "$RECIPE"
 log "Building the Debian ARMv7 base image"
 CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" boot2deb --root "$BOOT2DEB_DIR" build "$RECIPE"
 log "Booting the freshly built C201 base image twice under QEMU"
-boot2deb --root "$BOOT2DEB_DIR" try "$RECIPE" --password-file "$TRY_PASSWORD_FILE" --timeout 1800
-rm -f "$TRY_PASSWORD_FILE"
-trap - EXIT
+boot2deb --root "$BOOT2DEB_DIR" try "$RECIPE" --timeout 1800
 log "QEMU first-boot and second-boot checks passed"
 log "Applying the Aither OS overlay and assembling the disk image"
 rm -f "$IMAGE" "$IMAGE.xz" "$IMAGE.xz.sha256" "$DIST_DIR/build-info.txt"
