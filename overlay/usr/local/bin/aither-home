@@ -56,6 +56,8 @@ def draw_app_icon(canvas, cx, cy, size, name, colors):
         canvas.create_polygon(*[v for p in points for v in xy(*p)], **kw)
     def txt(x, y, value, **kw):
         canvas.create_text(*xy(x,y), text=value, **kw)
+    before = canvas.find_all()
+    previous_id = before[-1] if before else 0
     bg = colors.get("icon_bg", "#eee8ff")
     ink = colors.get("icon_ink", "#50358e")
     accent = colors.get("icon_accent", "#9b7bea")
@@ -150,6 +152,9 @@ def draw_app_icon(canvas, cx, cy, size, name, colors):
     else:
         oval(8,8,40,40,fill=accent,outline="")
         txt(24,24,"✦",fill=white,font=("Inter",max(12,int(19*s)),"bold"))
+    for item_id in canvas.find_all():
+        if item_id > previous_id:
+            canvas.addtag_withtag("app-icon", item_id)
 
 
 def palette():
@@ -358,7 +363,7 @@ class AitherDesktop:
             icon_top = ty + 5
             draw_app_icon(c, tx+tile_w//2, icon_top+icon_size//2,
                           icon_size, name, colors)
-            c.addtag_withtag(f"tile-{index}", "current") if False else None
+            c.addtag_withtag(f"tile-{index}", "app-icon")
             c.create_text(tx+tile_w//2, ty+tile_h-13, text=name,
                           fill=colors["fg"], font=("Inter", 9, "bold"),
                           tags=(f"tile-{index}",))
