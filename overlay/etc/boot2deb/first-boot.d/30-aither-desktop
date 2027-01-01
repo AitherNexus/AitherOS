@@ -10,13 +10,13 @@ for command in openbox lightdm; do
 done
 [ -f /usr/share/xsessions/aither.desktop ] || fail "The Aither desktop session file is missing."
 [ -f /etc/lightdm/lightdm.conf.d/50-aither-autologin.conf ] || fail "The Aither LightDM sign-in configuration is missing."
-chmod 0755 /usr/local/bin/aither-home /usr/local/bin/aither-paint /usr/local/bin/aither-web /usr/local/bin/aither-session /usr/local/bin/aither-settings /usr/local/bin/aither-notes /usr/local/bin/aither-power-menu /usr/local/bin/aither-keyboard-setup /usr/local/lib/lightdm/guest-account
+chmod 0755 /usr/local/bin/aither-home /usr/local/bin/aither-paint /usr/local/bin/aither-web /usr/local/bin/aither-session /usr/local/bin/aither-settings /usr/local/bin/aither-notes /usr/local/bin/aither-power-menu /usr/local/bin/aither-keyboard-setup /usr/local/bin/aither-greeter /usr/local/lib/lightdm/guest-account
 
 # Use a temporary bootstrap auto-login only to reach first-run setup.
 # First boot enters the Aither welcome wizard automatically. This temporary
 # bootstrap login is disabled as soon as the user creates their own account.
 printf '%s\n' '[Seat:*]' \
-    'greeter-session=lightdm-gtk-greeter' \
+    'greeter-session=aither-greeter' \
     'greeter-hide-users=false' \
     'greeter-show-manual-login=true' \
     'greeter-allow-guest=false' \
@@ -26,7 +26,7 @@ printf '%s\n' '[Seat:*]' \
     'autologin-user-timeout=0' \
     'autologin-session=aither' > /etc/lightdm/lightdm.conf.d/50-aither-autologin.conf
 
-# Give the GTK greeter Aither branding instead of Debian's default appearance.
+# Keep the legacy GTK theme file harmlessly branded; the active greeter is Aither Login.
 cat > /etc/lightdm/lightdm-gtk-greeter.conf <<'EOF'
 [greeter]
 background=#211735
@@ -68,4 +68,4 @@ systemctl disable dhcpcd.service 2>/dev/null || true
 
 log "Starting LightDM and the independent Aither desktop session."
 systemctl start lightdm.service
-log "Graphical desktop enabled. LightDM will request the selected account password; the Aither desktop shell will start after sign-in."
+log "Graphical desktop enabled. Aither Login will request the selected account password; the Aither desktop shell will start after sign-in."
