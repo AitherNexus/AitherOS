@@ -15,6 +15,10 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 sleep 1
+# Run the Aither first-run region/time-zone setup inside the Aither session.
+if [[ ! -f "$HOME/.config/aither/first-run-complete" ]] && [[ -f /usr/local/share/aither/first-run.py ]]; then
+  python3 /usr/local/share/aither/first-run.py || true
+fi
 if [[ -x /usr/local/bin/aither-keyboard-setup ]]; then
   /usr/local/bin/aither-keyboard-setup >/tmp/aither-keyboard-setup.log 2>&1 || true
 fi
