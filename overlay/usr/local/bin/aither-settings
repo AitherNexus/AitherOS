@@ -187,7 +187,7 @@ class Settings:
             ("Keyboard", ["xterm", "-e", "setxkbmap", "-query"]),
             ("Mouse & Touchpad", ["xterm", "-e", "xinput", "--list"]),
             ("Power", ["xfce4-power-manager-settings"]),
-            ("Task Manager", ["/usr/local/bin/aither-task-manager"]),
+            ("Task Manager", ["/usr/bin/python3", "/usr/local/bin/aither-task-manager"]),
         ]
         for i, (label, command) in enumerate(options):
             tk.Button(
