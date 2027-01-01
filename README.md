@@ -29,8 +29,6 @@ The desktop installer adds a lightweight Aither desktop session on Debian, with 
 
 On the first boot, Aither temporarily signs in to its restricted bootstrap account and opens the Aither welcome wizard automatically. The wizard asks for country/time zone, Aither Account QR connection, and creation of the first personal local account. After that account is created, the bootstrap Debian account is locked, automatic sign-in is disabled, and the next boot shows an Aither-branded LightDM sign-in screen using the Aither desktop session. The greeter uses a custom Aither background/logo and allows manual username entry so multiple local accounts can sign in. Additional accounts can be created from Aither Settings. Guest sign-in is disabled until its dedicated Aither flow is complete.
 
-Automatic sign-in is intended for a personally controlled device. Anyone with physical access can reach the automatically signed-in desktop, so do not rely on the startup login screen to protect personal files. The current build supports one personal account; a multi-account chooser will be added later.
-
 The Aither Account QR flow validates the signed-in Supabase user and returns the verified account identity to the setup wizard. It does not transmit a Linux password or store OAuth access/refresh tokens on the Chromebook. The current pairing API stores pending pair requests in process memory, so a Render restart expires active QR requests and this initial implementation is intended for a single API instance. The QR connection is currently used during first-run account setup; subsequent LightDM sign-ins use the local PIN/password. A QR-enabled LightDM greeter for every later login is not yet implemented.
 
 ### Updates in Aither Settings
