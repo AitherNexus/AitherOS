@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """AitherOS Liquid Glass desktop shell and application launcher."""
-import os, shutil, subprocess, tkinter as tk
+import os, pathlib, shutil, subprocess, tkinter as tk
 from tkinter import messagebox
 
-BG="#17132a"; FG="#fbf9ff"; MUTED="#c7bfdc"; PURPLE="#a78bfa"
-GLASS="#302847"; GLASS2="#403454"; EDGE="#65577e"
+MODE=(pathlib.Path.home()/".config/aither/theme").read_text(encoding="utf-8").strip() if (pathlib.Path.home()/".config/aither/theme").exists() else "light"
+if MODE=="dark":
+ BG="#17132a"; FG="#fbf9ff"; MUTED="#c7bfdc"; PURPLE="#a78bfa"; GLASS="#302847"; GLASS2="#403454"; EDGE="#d8d0e8"
+else:
+ BG="#e9e5f5"; FG="#2b2340"; MUTED="#746b86"; PURPLE="#7955d6"; GLASS="#fbfaff"; GLASS2="#f1edfa"; EDGE="#d8d0e8"
 APPS=[
  ("Aither Web","◉",["/usr/local/bin/aither-web"]),
  ("Files","▣",["thunar"]),("Notes","✎",["/usr/local/bin/aither-notes"]),
@@ -24,28 +27,28 @@ class Desktop:
   root.bind("<Control-k>",lambda e:self.search.focus_set()); root.bind("<Escape>",lambda e:self.query.set(""))
   self.render()
  def panel(self,x,y,w,h,fill=GLASS):
-  c=self.canvas;c.create_rectangle(x+2,y+3,x+w+2,y+h+3,fill="#100d1c",outline="")
+  c=self.canvas;c.create_rectangle(x+2,y+3,x+w+2,y+h+3,fill="#d6cee6",outline="")
   c.create_rectangle(x,y,x+w,y+h,fill=fill,outline=EDGE,width=1)
-  c.create_line(x+12,y+1,x+w-12,y+1,fill="#82739d",width=1)
+  c.create_line(x+12,y+1,x+w-12,y+1,fill="#c8bddf",width=1)
  def draw(self,event=None):
   self.render()
  def render(self):
   c=self.canvas;c.delete("all");w=max(self.root.winfo_width(),640);h=max(self.root.winfo_height(),420)
   # Layered violet wallpaper and soft light fields create the glass desktop backdrop.
   c.create_rectangle(0,0,w,h,fill=BG,outline="")
-  c.create_oval(w*.48,-h*.9,w*1.35,h*.7,fill="#292044",outline="")
-  c.create_oval(-w*.4,h*.45,w*.65,h*1.5,fill="#211a39",outline="")
-  self.panel(14,12,w-28,48,"#29213c")
+  c.create_oval(w*.48,-h*.9,w*1.35,h*.7,fill="#d8cfee",outline="")
+  c.create_oval(-w*.4,h*.45,w*.65,h*1.5,fill="#e5def3",outline="")
+  self.panel(14,12,w-28,48,"#ffffff")
   c.create_text(32,36,text="A",fill="white",font=("Inter",17,"bold"))
   c.create_text(62,36,text="AitherOS",fill=FG,font=("Inter",12,"bold"),anchor="w")
   c.create_text(w-30,36,text="◉   Desktop     •     "+os.environ.get("USER","User"),fill=MUTED,font=("Inter",10),anchor="e")
   # Main glass surface.
   left=24; top=78; panelw=min(w-48,900); panelh=max(250,h-166)
-  self.panel(left,top,panelw,panelh,"#2a223d")
+  self.panel(left,top,panelw,panelh,"#f8f6ff")
   c.create_text(left+24,top+24,text="Welcome home",fill=FG,font=("Inter",21,"bold"),anchor="w")
   c.create_text(left+24,top+52,text="Your Aither workspace",fill=MUTED,font=("Inter",10),anchor="w")
   searchw=min(340,panelw-48)
-  self.search=tk.Entry(self.root,textvariable=self.query,bg="#433752",fg=FG,insertbackground=FG,relief="flat",font=("Inter",11))
+  self.search=tk.Entry(self.root,textvariable=self.query,bg="#ffffff",fg=FG,insertbackground=FG,relief="flat",font=("Inter",11))
   c.create_window(left+24,top+86,anchor="nw",width=searchw,height=34,window=self.search)
   c.create_text(left+36,top+103,text="⌕",fill=MUTED,font=("Inter",13),anchor="w")
   self.search.lift()
@@ -53,20 +56,20 @@ class Desktop:
   cols=max(2,min(6,int((panelw-48)//132))); starty=top+142
   for i,(name,icon,cmd) in enumerate(apps):
    x=left+24+(i%cols)*132;y=starty+(i//cols)*94
-   self.panel(x,y,116,78,"#40354f")
+   self.panel(x,y,116,78,"#ffffff")
    c.create_text(x+58,y+27,text=icon,fill="#d7c6ff",font=("DejaVu Sans",22,"bold"))
    c.create_text(x+58,y+59,text=name,fill=FG,font=("Inter",9,"bold"))
    c.create_rectangle(x,y,x+116,y+78,fill="",outline="",tags=("app",f"app{i}"))
    c.tag_bind(f"app{i}","<Button-1>",lambda e,a=apps[i]:self.open_app(a))
   # Floating dock.
   dockw=min(w-60,650);dx=(w-dockw)//2;dy=h-66
-  self.panel(dx,dy,dockw,50,"#302741")
+  self.panel(dx,dy,dockw,50,"#ffffff")
   favorites=[a for a in APPS if a[0] in ("Aither Web","Files","Notes","Aither AI","Settings","Terminal")]
   cell=dockw//len(favorites)
   for i,a in enumerate(favorites):
    c.create_text(dx+cell*i+cell/2,dy+25,text=a[1]+"  "+a[0],fill=FG,font=("Inter",9,"bold"),tags=(f"dock{i}",))
    c.tag_bind(f"dock{i}","<Button-1>",lambda e,item=a:self.open_app(item))
-  c.create_text(w-26,h-8,text="Ctrl + K  Search apps",fill="#a99fbd",font=("Inter",8),anchor="e")
+  c.create_text(w-26,h-8,text="Ctrl + K  Search apps",fill="#8b829b",font=("Inter",8),anchor="e")
  def open_app(self,app):
   name,icon,cmd=app
   exe=cmd[0]; available=shutil.which(exe) if not exe.startswith("/") else os.path.isfile(exe)
