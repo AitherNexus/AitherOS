@@ -19,15 +19,15 @@ cat > "$CONFIG" <<'EOF'
   XF86Scale
 
 # Brightness and sound
-"brightnessctl set 5%-"
+"/usr/local/bin/aither-hardware-keys brightness-down"
   XF86MonBrightnessDown
-"brightnessctl set 5%+"
+"/usr/local/bin/aither-hardware-keys brightness-up"
   XF86MonBrightnessUp
-"amixer -q sset Master toggle"
+"/usr/local/bin/aither-hardware-keys mute"
   XF86AudioMute
-"amixer -q sset Master 5%-"
+"/usr/local/bin/aither-hardware-keys volume-down"
   XF86AudioLowerVolume
-"amixer -q sset Master 5%+"
+"/usr/local/bin/aither-hardware-keys volume-up"
   XF86AudioRaiseVolume
 
 # Aither and common shortcuts
