@@ -48,7 +48,7 @@ def _write(data):
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             json.dump(data, handle, ensure_ascii=False, separators=(",", ":"))
-            handle.write("\\n")
+            handle.write("\n")
             handle.flush()
             os.fsync(handle.fileno())
         os.chmod(temporary, 0o600)
@@ -59,10 +59,10 @@ def _write(data):
             os.unlink(temporary)
 
 
-def set_password(username: str, password: str, display_name: str = ""):
+def set_password(username: str, password: str, display_name: str = "", credential_type: str = "password"):
     if not USERNAME.fullmatch(username):
         raise ValueError("Invalid Aither username.")
-    if len(password) < 8 or len(password) > 1024 or "\\n" in password or "\\r" in password:
+    if credential_type == "pin":\n        valid = bool(re.fullmatch(r"\\d{6,12}", password))\n    else:\n        valid = credential_type == "password" and len(password) >= 8 and len(password) <= 1024 and "\n" not in password and "\r" not in password\n    if not valid:
         raise ValueError("Password must be 8–1024 characters and cannot contain line breaks.")
     STORE.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     lock_path = STORE.parent / ".lock"
