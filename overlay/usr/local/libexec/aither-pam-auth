@@ -1,19 +1,15 @@
 #!/usr/bin/python3
-"""pam_exec helper: verify LightDM credentials against Aither Identity only."""
-import os
-import sys
-import time
-
+"""pam_exec helper: authenticate local accounts against Aither Identity."""
+import os, sys, time
 sys.path.insert(0, "/usr/lib/python3/dist-packages")
-from aither_identity import verify_password
-
+from aither_identity import verify_credential
 username = os.environ.get("PAM_USER", "")
-password = sys.stdin.readline().rstrip("\n")
+secret = sys.stdin.readline().rstrip("\n")
 try:
-    accepted = verify_password(username, password)
+    accepted = verify_credential(username, secret)
 except Exception:
     accepted = False
-password = ""
+secret = ""
 if not accepted:
     time.sleep(0.35)
     raise SystemExit(1)
