@@ -30,7 +30,7 @@ patterns = {
     glob.attrib["pattern"]
     for glob in tree.findall(".//m:glob", ns)
 }
-for pattern in ("*.aither", "*.apk", "*.exe"):
+for pattern in ("*.aither", "*.deb", "*.apk", "*.exe"):
     require(pattern in patterns, f"MIME database is missing {pattern}")
 
 desktop = configparser.ConfigParser(interpolation=None, strict=False)
