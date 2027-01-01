@@ -27,7 +27,7 @@ sudo bash /usr/local/sbin/aither-install-desktop
 
 The desktop installer adds a lightweight Aither desktop session on Debian, with LightDM, Thunar, **Aither Web** (a native GTK/WebKit browser with its own branded search-results page; Firefox is not used), Aither Home, Aither Settings, and a collection of desktop apps: Files, Browser, Notes, Photos, Paint, Screenshots, Clock, Calculator, Calendar, Text Editor, Terminal, and Aither AI. Aither Home provides a searchable app grid. Notes are stored locally in the user's Documents folder. Light mode is applied by default, and the Settings app can switch to a saved dark theme.
 
-The first-run wizard guides the user through country/time-zone selection, Aither Account connection using a provider-specific QR code, and creation of the first local Linux account with a PIN or password. QR approval uses the Aither Sign In service and requires the Render API and GitLab Pages deployments to be current. Startup is configured for automatic sign-in: the initial console session uses the built-in `debian` account, and after the first-run wizard creates the personal account, LightDM is configured to sign in to that account automatically. The local account credential is still required for administrator operations through `sudo`; it is not requested during normal startup. The installer also creates a restricted guest profile without administrator privileges; a guest-session choice is not yet enabled in the LightDM greeter. The selected country and time zone are saved locally in /etc/aither/region.conf, and the system time zone is applied.
+On the first boot, Aither temporarily signs in to its restricted bootstrap account and opens the Aither welcome wizard automatically. The wizard asks for country/time zone, Aither Account QR connection, and creation of the first personal local account. After that account is created, the bootstrap Debian account is locked, automatic sign-in is disabled, and the next boot shows an Aither-branded LightDM sign-in screen using the Aither desktop session. The greeter uses a custom Aither background/logo and allows manual username entry so multiple local accounts can sign in. Additional accounts can be created from Aither Settings. Guest sign-in is disabled until its dedicated Aither flow is complete.
 
 Automatic sign-in is intended for a personally controlled device. Anyone with physical access can reach the automatically signed-in desktop, so do not rely on the startup login screen to protect personal files. The current build supports one personal account; a multi-account chooser will be added later.
 
@@ -35,12 +35,7 @@ The Aither Account QR flow validates the signed-in Supabase user and returns the
 
 ### Updates in Aither Settings
 
-Aither Settings separates two update channels:
-
-- **Aither OS updates** checks the official GitHub Releases page for a published system-image release and opens its release/download page. A full C201PA image update requires backing up files and reflashing removable media; it is not an in-place package operation.
-- **Debian package updates** refreshes the configured Debian repositories and installs package/security updates on the current installation.
-
-A release check can report that no stable release is published yet. This is different from Debian package updates, which can still be available independently.
+Aither Settings checks only the official Aither OS GitHub Releases channel. A full C201PA system-image update requires backing up files and reflashing removable media; it is not an in-place Debian package operation. A release check can report that no stable Aither OS release has been published yet.
 
 ## Safety
 
