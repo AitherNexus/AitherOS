@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Mail
+GenericName=Email Client
+Comment=Read and send email with your configured accounts
+Exec=claws-mail
+Icon=mail-client
+Terminal=false
+Categories=Network;Email;
+StartupNotify=true
