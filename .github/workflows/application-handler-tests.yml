@@ -15,6 +15,10 @@ on:
       - "overlay/usr/local/bin/aither-home"
       - "overlay/usr/local/bin/aither-voice"
       - "overlay/usr/local/bin/aither-session"
+      - "overlay/usr/local/bin/aither-web"
+      - "overlay/usr/share/aither-web/**"
+      - "overlay/usr/local/bin/aither-web"
+      - "overlay/usr/share/aither-web/**"
       - "overlay/etc/xdg/autostart/aither-voice.desktop"
       - ".github/workflows/application-handler-tests.yml"
   pull_request:
