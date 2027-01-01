@@ -13,7 +13,7 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
     add = sub.add_parser("set-password")
     add.add_argument("username")
-    add.add_argument("--display-name", default="")
+    add.add_argument("--display-name", default="")\n    add.add_argument("--method", choices=("password", "pin"), default="password")
     disable = sub.add_parser("disable")
     disable.add_argument("username")
     sub.add_parser("list")
@@ -21,8 +21,8 @@ def main():
     if os.geteuid() != 0:
         raise SystemExit("Aither Identity administration requires root privileges.")
     if args.command == "set-password":
-        password = sys.stdin.readline().rstrip("\\n")
-        set_password(args.username, password, args.display_name)
+        password = sys.stdin.readline().rstrip("\n")
+        set_password(args.username, password, args.display_name, args.method)
         print("Aither password updated.")
     elif args.command == "disable":
         disable_user(args.username)
@@ -30,7 +30,7 @@ def main():
     else:
         for username, record in sorted(list_users().items()):
             state = "active" if record.get("active") else "disabled"
-            print(f"{username}\\t{record.get('display_name', '')}\\t{state}")
+            print(f"{username}\t{record.get('display_name', '')}\t{state}")
 
 
 if __name__ == "__main__":
