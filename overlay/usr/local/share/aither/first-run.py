@@ -29,7 +29,7 @@ def main():
  if MARKER.exists():return
  countries,zones=load_regions()
  if not countries:messagebox.showerror(APP,"Country and time-zone data is missing. Install iso-codes and tzdata first.");return
- root=tk.Tk();root.title("Welcome to Aither OS");root.geometry("760x650");root.minsize(620,580);root.configure(bg=BG);root.option_add("*Font",("Inter",11))
+ root=tk.Tk();root.title("Welcome to Aither OS");root.geometry("760x650");root.minsize(620,580);root.attributes("-fullscreen",True);root.configure(bg=BG);root.option_add("*Font",("Inter",11))
  shell=tk.Frame(root,bg=BG,padx=48,pady=28);shell.pack(fill="both",expand=True)
  tk.Label(shell,text="A",fg="white",bg=PURPLE,font=("Inter",23,"bold"),width=2,pady=5).pack(anchor="w")
  heading=tk.Label(shell,text="Welcome to Aither OS",fg=FG,bg=BG,font=("Inter",24,"bold"));heading.pack(anchor="w",pady=(10,3))
@@ -37,6 +37,9 @@ def main():
  body=tk.Frame(shell,bg=BG);body.pack(fill="both",expand=True)
  footer=tk.Frame(shell,bg=BG);footer.pack(fill="x",pady=(12,0))
  status=tk.Label(shell,text="",fg="#a32c2c",bg=BG,font=("Inter",9),wraplength=650,justify="left");status.pack(anchor="w",pady=(7,0))
+ def prevent_close():status.config(text="Setup is required before this computer can be used. Finish the steps here to continue.")
+ root.protocol("WM_DELETE_WINDOW",prevent_close)
+ root.bind("<Escape>",lambda _event:"break")
  country_codes={name:code for name,code in countries}
  def label(parent,text):tk.Label(parent,text=text,fg=FG,bg=BG,font=("Inter",10,"bold")).pack(anchor="w")
  def combo(parent,values):
@@ -45,13 +48,42 @@ def main():
   def filter_values(_=None):
    typed=c.get().casefold();c.configure(values=[v for v in all_values if typed in v.casefold()] if typed else all_values)
   c.bind("<KeyRelease>",filter_values);return c
+ welcome=tk.Frame(body,bg=BG)
  region=tk.Frame(body,bg=BG)
  account=tk.Frame(body,bg=BG)
  def show(frame):
   for child in body.winfo_children():child.pack_forget()
   frame.pack(fill="both",expand=True)
   status.config(text="")
+ def welcome_page():
+  for w in footer.winfo_children():w.destroy()
+  heading.config(text="Welcome to Aither OS")
+  subtitle.config(text="A fresh start for this computer. Let's get everything ready.")
+  for child in welcome.winfo_children():child.destroy()
+  card=tk.Frame(welcome,bg="white",highlightthickness=1,highlightbackground="#e8e1f2",padx=34,pady=30)
+  card.pack(fill="both",expand=True,padx=18,pady=12)
+  tk.Label(card,text="A",fg="white",bg=PURPLE,font=("Inter",28,"bold"),width=2,pady=7).pack(anchor="w")
+  tk.Label(card,text="Make this computer yours",fg=FG,bg="white",font=("Inter",22,"bold")).pack(anchor="w",pady=(20,5))
+  tk.Label(card,text="Aither OS will help you set your region, connect your Aither Account, and create a private sign-in for this computer.",fg="#625b72",bg="white",font=("Inter",11),wraplength=590,justify="left").pack(anchor="w",pady=(0,22))
+  steps=tk.Frame(card,bg="white")
+  steps.pack(fill="x",pady=(0,18))
+  for number,title,detail in [
+   ("01","Choose your region","Set your country and time zone."),
+   ("02","Connect your Aither Account","Verify your account with a secure QR code."),
+   ("03","Create your sign-in","Choose a PIN or password for this computer."),
+  ]:
+   item=tk.Frame(steps,bg="#f7f4fc",padx=13,pady=11)
+   item.pack(fill="x",pady=5)
+   tk.Label(item,text=number,fg=PURPLE,bg="#f7f4fc",font=("Inter",11,"bold"),width=4).pack(side="left")
+   words=tk.Frame(item,bg="#f7f4fc")
+   words.pack(side="left",fill="x",expand=True)
+   tk.Label(words,text=title,fg=FG,bg="#f7f4fc",font=("Inter",10,"bold")).pack(anchor="w")
+   tk.Label(words,text=detail,fg="#756e83",bg="#f7f4fc",font=("Inter",9)).pack(anchor="w")
+  tk.Label(card,text="Your files and settings stay in your own local account.",fg="#756e83",bg="white",font=("Inter",9)).pack(anchor="w",pady=(4,0))
+  tk.Button(footer,text="Get started",command=region_page,bg=PURPLE,fg="white",relief="flat",font=("Inter",11,"bold"),padx=28,pady=11).pack(side="right")
+  show(welcome)
  def region_page():
+  for child in region.winfo_children():child.destroy()
   for w in footer.winfo_children():w.destroy()
   heading.config(text="Set your region");subtitle.config(text="Choose your country and time zone.")
   label(region,"Country");country=combo(region,[n for n,_ in countries]);country.pack(fill="x",ipady=7,pady=(6,16))
@@ -123,5 +155,5 @@ def main():
   tk.Button(footer,text="Create account",command=create,bg=PURPLE,fg="white",relief="flat",font=("Inter",11,"bold"),padx=24,pady=10).pack(side="right")
   tk.Button(footer,text="Back",command=region_page,bg="#eee8ff",fg=PURPLE,relief="flat",font=("Inter",10),padx=18,pady=10).pack(side="left")
   show(account)
- region_page();root.mainloop()
+ welcome_page();root.mainloop()
 if __name__=="__main__":main()
