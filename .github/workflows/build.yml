@@ -27,6 +27,9 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
 
+      - name: Test application double-click handlers
+        run: python3 scripts/test-application-handler.py
+
       - name: Build using the shared local/CI script
         env:
           AITHER_OS_PASSWORD: ${{ secrets.AITHER_OS_PASSWORD }}
