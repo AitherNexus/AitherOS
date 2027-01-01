@@ -66,8 +66,6 @@ class AitherDesktop:
         self.wallpaper_image = None
         self.last_theme = None
         self.render()
-        self.build_taskbar(current_mode)
-        self.build_taskbar(current_mode)
         self.root.after(1000, self.tick)
 
     def clear_search(self, _event=None):
@@ -450,6 +448,7 @@ class AitherDesktop:
                     self.render()
             except OSError:
                 pass
+        self.build_taskbar(current_mode)
         self.root.after(1000, self.tick)
 
 
