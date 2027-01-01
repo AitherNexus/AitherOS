@@ -189,13 +189,13 @@ app_names = {item[0] for item in app_catalogue}
 expected_apps = {
     "Aither AI", "Aither Web", "Settings", "Notes", "Files", "Terminal",
     "Paint", "Clock", "Calculator", "Calendar", "Photos", "Screenshots",
-    "Text Editor", "PDF Reader", "Media Player", "Task Manager", "Documents", "Spreadsheets", "Mail", "Mail",
+    "Text Editor", "PDF Reader", "Media Player", "Task Manager", "Documents", "Spreadsheets", "Mail",
     "Power Manager", "Bluetooth Manager", "Archive Manager",
 }
 require(app_names == expected_apps,
         f"Aither Home app catalogue differs from the supported app set: {sorted(app_names ^ expected_apps)}")
 package_for_command = {
-    "abiword": "abiword", "gnumeric": "gnumeric", "claws-mail": "claws-mail",
+    "libreoffice": "libreoffice-writer", "gnumeric": "gnumeric", "claws-mail": "claws-mail",
     "thunar": "thunar", "xterm": "xterm", "galculator": "galculator",
     "orage": "orage", "ristretto": "ristretto",
     "xfce4-screenshooter": "xfce4-screenshooter", "mousepad": "mousepad",
