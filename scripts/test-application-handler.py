@@ -380,6 +380,39 @@ print("PASS: Aither Search parser, HTML escaping, URL filtering, and search brid
 print("PASS: installer provisions WebKit/GTK and does not install Firefox")
 
 
+
+# Verify the registered aither:// URL protocol and its allowlisted dispatcher.
+AITHER_URL = OVERLAY / "usr/local/bin/aither-url"
+AITHER_URL_DESKTOP = OVERLAY / "usr/share/applications/aither-url-handler.desktop"
+URL_MIME = OVERLAY / "etc/xdg/mimeapps.list"
+url_source = AITHER_URL.read_text(encoding="utf-8")
+compile(url_source, str(AITHER_URL), "exec")
+url_spec = importlib.util.spec_from_file_location("aither_url_test", AITHER_URL)
+url_module = importlib.util.module_from_spec(url_spec)
+url_spec.loader.exec_module(url_module)
+require(url_module.resolve("aither://settings") == ["/usr/local/bin/aither-settings"],
+        "aither://settings must open Aither Settings")
+require(url_module.resolve("aither://app/clock") == ["/usr/local/bin/aither-clock"],
+        "aither://app/clock must open Aither Clock")
+require(url_module.resolve("aither://search?q=hello") == ["/usr/local/bin/aither-web", "hello"],
+        "aither://search must open Aither Web search")
+require(url_module.resolve("aither://open?url=https%3A%2F%2Fexample.com") == ["/usr/local/bin/aither-web", "https://example.com"],
+        "aither://open must pass through safe HTTP(S) destinations")
+for unsafe in ("https://example.com", "aither://open?url=file%3A%2F%2F%2Fetc%2Fpasswd", "aither://unknown"):
+    try:
+        url_module.resolve(unsafe)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError(f"Aither URL handler accepted an unsafe or unknown URL: {unsafe}")
+require(AITHER_URL_DESKTOP.is_file() and "x-scheme-handler/aither;" in AITHER_URL_DESKTOP.read_text(encoding="utf-8"),
+        "Aither desktop URL scheme registration is missing")
+require("x-scheme-handler/aither=aither-url-handler.desktop;" in URL_MIME.read_text(encoding="utf-8"),
+        "Aither URL scheme is not registered as the default handler")
+require("aither-url" in (OVERLAY / "usr/local/sbin/aither-install-desktop").read_text(encoding="utf-8"),
+        "Aither URL dispatcher is not installed executable")
+print("PASS: secure aither:// protocol registration and built-in app routing")
+
 # Verify the official Aither OS release checker and Settings integration.
 import importlib.util
 UPDATE_CHECK = OVERLAY / "usr/local/lib/aither/update_check.py"
