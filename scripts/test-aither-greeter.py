@@ -108,7 +108,7 @@ if "tk.Scrollbar" in setup_source or "yscrollcommand" in setup_source:
     raise AssertionError("First-run setup must not use visible scrollbars")
 if '"username":user' not in setup_source or '"credential":secret' not in setup_source:
     raise AssertionError("First-run setup must pass the chosen username and password to local account creation")
-if '"network-manager-gnome"' not in (root / "scripts/build-local.sh").read_text(encoding="utf-8"):
+if '"network-manager-applet"' not in (root / "scripts/build-local.sh").read_text(encoding="utf-8"):
     raise AssertionError("Graphical NetworkManager tools are not included in the image")
 
 build_script = (root / "scripts/build-local.sh").read_text(encoding="utf-8")
