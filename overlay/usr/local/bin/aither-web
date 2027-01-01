@@ -1,53 +1,158 @@
 #!/usr/bin/env python3
-"""Aither Web: a custom, lightweight WebKit browser for AitherOS."""
-import pathlib, sys, urllib.parse
+"""Aither Web: a lightweight, tabbed browser built for AitherOS."""
+import pathlib
+import sys
+import urllib.parse
+
 import gi
-gi.require_version("Gtk","3.0")
-gi.require_version("WebKit2","4.1")
+gi.require_version("Gtk", "3.0")
+gi.require_version("WebKit2", "4.1")
 from gi.repository import Gtk, WebKit2, Gdk
 
-MODE=(pathlib.Path.home()/".config/aither/theme").read_text(encoding="utf-8").strip() if (pathlib.Path.home()/".config/aither/theme").exists() else "light"
-if MODE=="dark":
- CSS="window {background:#17132a;color:#f8f5ff;} .header {background:#29213c;padding:8px;} button {background:#40354f;color:#f8f5ff;border:1px solid #65577e;border-radius:10px;padding:7px 11px;} entry {background:#40354f;color:#fff;border:1px solid #75648f;border-radius:13px;padding:9px 13px;}"
-else:
- CSS="window {background:#f2eff9;color:#2b2340;} .header {background:#ffffff;padding:8px;} button {background:#f4f0fc;color:#2b2340;border:1px solid #d8d0e8;border-radius:10px;padding:7px 11px;} entry {background:#ffffff;color:#2b2340;border:1px solid #d8d0e8;border-radius:13px;padding:9px 13px;}"
-START_PAGE="file:///usr/share/aither-web/start.html"\n\nclass AitherWeb(Gtk.Window):
- def __init__(self):
-  super().__init__(title="Aither Web");self.set_default_size(1100,700);self.set_wmclass("aither-web","AitherWeb")
-  provider=Gtk.CssProvider();provider.load_from_data(CSS.encode());Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(),provider,Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-  outer=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=0);self.add(outer)
-  bar=Gtk.Box(spacing=7);bar.get_style_context().add_class("header");outer.pack_start(bar,False,False,0)
-  logo=Gtk.Label();logo.set_markup('<span foreground="#c9b4ff" weight="bold" size="large">A</span>  <b>Aither Web</b>');bar.pack_start(logo,False,False,8)
-  for label,fn in [("‹",self.back),("›",self.forward),("↻",self.reload),("⌂",self.home)]:
-   b=Gtk.Button(label=label);b.connect("clicked",lambda _b,f=fn:f());bar.pack_start(b,False,False,0)
-  self.address=Gtk.Entry();self.address.set_placeholder_text("Search or enter a web address");self.address.connect("activate",self.navigate);bar.pack_start(self.address,True,True,4)
-  go=Gtk.Button(label="Go");go.connect("clicked",self.navigate);bar.pack_start(go,False,False,0)
-  new=Gtk.Button(label="+");new.set_tooltip_text("New tab");new.connect("clicked",self.new_tab);bar.pack_start(new,False,False,0)
-  self.tabs=Gtk.Notebook();self.tabs.set_scrollable(True);self.tabs.connect("switch-page",self.switch_page);outer.pack_start(self.tabs,True,True,0)
-  self.new_tab(url=START_PAGE)
-  self.show_all()
- def current(self):
-  page=self.tabs.get_nth_page(self.tabs.get_current_page())
-  return page.get_children()[0] if page else None
- def new_tab(self,_b=None,url=START_PAGE):
-  view=WebKit2.WebView();view.connect("load-changed",self.loaded);view.connect("web-process-terminated",lambda *_:view.load_uri("about:blank"))
-  sc=Gtk.ScrolledWindow();sc.add(view);label=Gtk.Label(label="New tab");self.tabs.append_page(sc,label);self.tabs.set_current_page(-1);view.load_uri(url);view.grab_focus();self.show_all()
- def loaded(self,view,event):
-  if event==WebKit2.LoadEvent.COMMITTED:
-   uri=view.get_uri() or "";self.address.set_text(uri)
-   idx=self.tabs.get_current_page();self.tabs.set_tab_label_text(self.tabs.get_nth_page(idx),(view.get_title() or "Aither Web")[:22])
- def navigate(self,_widget=None):
-  value=self.address.get_text().strip()
-  if not value:return
-  if "://" not in value and " " not in value and "." in value:value="https://"+value
-  elif "://" not in value:value="https://duckduckgo.com/?q="+urllib.parse.quote(value)
-  self.current().load_uri(value)
- def back(self):
-  if self.current().can_go_back():self.current().go_back()
- def forward(self):
-  if self.current().can_go_forward():self.current().go_forward()
- def reload(self):self.current().reload()
- def home(self):self.current().load_uri(START_PAGE)
+START_PAGE = "file:///usr/share/aither-web/start.html"
+
+def load_theme():
+    path = pathlib.Path.home() / ".config/aither/theme"
+    mode = path.read_text(encoding="utf-8").strip() if path.exists() else "light"
+    if mode == "dark":
+        return """
+        window { background: #171326; color: #f8f5ff; }
+        .toolbar { background: #28213a; padding: 8px; }
+        button { background: #382d50; color: #f8f5ff; border: 1px solid #5a4c72; border-radius: 11px; padding: 7px 12px; }
+        entry { background: #211a32; color: #fff; border: 1px solid #5a4c72; border-radius: 12px; padding: 9px 13px; }
+        """
+    return """
+    window { background: #f0edf8; color: #2b2340; }
+    .toolbar { background: #ffffff; padding: 8px; }
+    button { background: #f5f1fc; color: #2b2340; border: 1px solid #ddd5eb; border-radius: 11px; padding: 7px 12px; }
+    entry { background: #ffffff; color: #2b2340; border: 1px solid #ddd5eb; border-radius: 12px; padding: 9px 13px; }
+    """
+
+class AitherWeb(Gtk.Window):
+    def __init__(self):
+        super().__init__(title="Aither Web")
+        self.set_default_size(1100, 720)
+        self.set_wmclass("aither-web", "AitherWeb")
+        provider = Gtk.CssProvider()
+        provider.load_from_data(load_theme().encode("utf-8"))
+        Gtk.StyleContext.add_provider_for_screen(
+            Gdk.Screen.get_default(), provider,
+            Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
+        )
+        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        self.add(outer)
+
+        toolbar = Gtk.Box(spacing=7)
+        toolbar.get_style_context().add_class("toolbar")
+        outer.pack_start(toolbar, False, False, 0)
+
+        brand = Gtk.Label()
+        brand.set_markup('<span foreground="#9b7be8" weight="bold" size="large">A</span>  <b>Aither Web</b>')
+        toolbar.pack_start(brand, False, False, 8)
+
+        for label, callback in [
+            ("Back", self.go_back), ("Forward", self.go_forward),
+            ("Reload", self.reload_page), ("Home", self.go_home),
+        ]:
+            button = Gtk.Button(label=label)
+            button.connect("clicked", lambda _button, fn=callback: fn())
+            toolbar.pack_start(button, False, False, 0)
+
+        self.address = Gtk.Entry()
+        self.address.set_placeholder_text("Search or enter a web address")
+        self.address.connect("activate", self.navigate)
+        toolbar.pack_start(self.address, True, True, 4)
+
+        go = Gtk.Button(label="Go")
+        go.connect("clicked", self.navigate)
+        toolbar.pack_start(go, False, False, 0)
+
+        new_tab = Gtk.Button(label="+")
+        new_tab.set_tooltip_text("Open a new tab")
+        new_tab.connect("clicked", lambda _button: self.add_tab())
+        toolbar.pack_start(new_tab, False, False, 0)
+
+        self.tabs = Gtk.Notebook()
+        self.tabs.set_scrollable(True)
+        self.tabs.connect("switch-page", self.on_switch_page)
+        outer.pack_start(self.tabs, True, True, 0)
+
+        self.add_tab(START_PAGE)
+        self.connect("destroy", Gtk.main_quit)
+        self.show_all()
+
+    def current_view(self):
+        page = self.tabs.get_nth_page(self.tabs.get_current_page())
+        if page is None:
+            return None
+        children = page.get_children()
+        return children[0] if children else None
+
+    def add_tab(self, uri=START_PAGE):
+        view = WebKit2.WebView()
+        view.connect("load-changed", self.on_load_changed)
+        view.connect("notify::title", self.on_title_changed)
+        scroller = Gtk.ScrolledWindow()
+        scroller.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+        scroller.add(view)
+        label = Gtk.Label(label="New tab")
+        self.tabs.append_page(scroller, label)
+        self.tabs.set_current_page(self.tabs.get_n_pages() - 1)
+        view.load_uri(uri)
+        view.grab_focus()
+        self.show_all()
+
+    def on_switch_page(self, _notebook, page, _page_num):
+        children = page.get_children()
+        if children:
+            self.address.set_text(children[0].get_uri() or "")
+
+    def on_load_changed(self, view, event):
+        if event == WebKit2.LoadEvent.COMMITTED and view is self.current_view():
+            self.address.set_text(view.get_uri() or "")
+
+    def on_title_changed(self, view, _property):
+        page = self.tabs.get_nth_page(self.tabs.page_num(view.get_parent()))
+        if page is not None:
+            title = (view.get_title() or "Aither Web").strip()[:24]
+            self.tabs.set_tab_label_text(page, title)
+
+    def navigate(self, _widget=None):
+        value = self.address.get_text().strip()
+        if not value:
+            return
+        if "://" not in value:
+            if " " not in value and "." in value:
+                value = "https://" + value
+            else:
+                value = "https://duckduckgo.com/?q=" + urllib.parse.quote(value)
+        view = self.current_view()
+        if view:
+            view.load_uri(value)
+
+    def go_back(self):
+        view = self.current_view()
+        if view and view.can_go_back():
+            view.go_back()
+
+    def go_forward(self):
+        view = self.current_view()
+        if view and view.can_go_forward():
+            view.go_forward()
+
+    def reload_page(self):
+        view = self.current_view()
+        if view:
+            view.reload()
+
+    def go_home(self):
+        view = self.current_view()
+        if view:
+            view.load_uri(START_PAGE)
+
 def main():
- app=AitherWeb();app.connect("destroy",Gtk.main_quit);Gtk.main()
-if __name__=="__main__":main()
+    AitherWeb()
+    Gtk.main()
+
+if __name__ == "__main__":
+    main()
