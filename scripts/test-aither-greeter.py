@@ -66,4 +66,23 @@ if 'signature = (tuple(windows[:6]), tuple(sorted(colors.items())))' not in home
 if "clock_button.configure" not in home:
     raise AssertionError("Aither Home taskbar clock is not updated without rebuilding controls")
 
+# Verify Wi-Fi is managed by the graphical Control Center, not a terminal emulator.
+home_source = (root / "overlay/usr/local/bin/aither-home").read_text(encoding="utf-8")
+for item in (
+    'def open_network_settings(self):',
+    'def refresh_wifi_networks(self):',
+    'def connect_wifi(self):',
+    'def toggle_wifi(self):',
+    'self._nmcli(args, timeout=35)',
+    'text="Control center"',
+):
+    if item not in home_source:
+        raise AssertionError(f"Graphical Wi-Fi Control Center is missing: {item}")
+if 'subprocess.Popen(["xterm", "-e", "nmtui"])' in home_source:
+    raise AssertionError("Wi-Fi must not launch a terminal-based network UI")
+if '("PDF Reader", "PDF", ["atril"])' not in home_source or '("Media Player", "PLAY", ["mpv"])' not in home_source:
+    raise AssertionError("The expanded built-in app catalogue is incomplete")
+if '"network-manager-gnome"' not in (root / "scripts/build-local.sh").read_text(encoding="utf-8"):
+    raise AssertionError("Graphical NetworkManager tools are not included in the image")
+
 print("PASS: native Aither Login, mandatory first-run welcome, graphical authentication agent, and stable taskbar")
