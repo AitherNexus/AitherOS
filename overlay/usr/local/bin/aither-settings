@@ -96,11 +96,23 @@ class Settings:
     def __init__(self, root):
         self.root = root
         root.title("Aither Settings")
-        root.geometry("720x820")
-        root.minsize(600, 650)
+        root.geometry("760x700")
+        root.minsize(600, 520)
         root.configure(bg=BG)
-        shell = tk.Frame(root, bg=BG, padx=28, pady=22)
-        shell.pack(fill="both", expand=True)
+        outer = tk.Frame(root, bg=BG)
+        outer.pack(fill="both", expand=True)
+        canvas = tk.Canvas(outer, bg=BG, highlightthickness=0)
+        scrollbar = tk.Scrollbar(outer, orient="vertical", command=canvas.yview)
+        canvas.configure(yscrollcommand=scrollbar.set)
+        scrollbar.pack(side="right", fill="y")
+        canvas.pack(side="left", fill="both", expand=True)
+        shell = tk.Frame(canvas, bg=BG, padx=28, pady=22)
+        window = canvas.create_window((0, 0), window=shell, anchor="nw")
+        shell.bind("<Configure>", lambda _event: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.bind("<Configure>", lambda event: canvas.itemconfigure(window, width=event.width))
+        canvas.bind_all("<MouseWheel>", lambda event: canvas.yview_scroll(int(-event.delta / 120), "units"))
+        canvas.bind_all("<Button-4>", lambda _event: canvas.yview_scroll(-1, "units"))
+        canvas.bind_all("<Button-5>", lambda _event: canvas.yview_scroll(1, "units"))
 
         tk.Label(shell, text="Aither Settings", font=("Inter", 25, "bold"),
                  bg=BG, fg=FG).pack(anchor="w")
