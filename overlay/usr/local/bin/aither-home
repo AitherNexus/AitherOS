@@ -365,7 +365,7 @@ class AitherDesktop:
         grid = tk.Frame(win, bg=colors["glass"])
         grid.pack(fill="x", padx=12)
         actions = [
-            ("Wi-Fi", self.open_network_settings),
+            (self.wifi_status_label(), self.open_network_settings),
             ("Task Manager", lambda: self.open_tool(["xterm", "-e", "htop"])),
             ("Display", lambda: self.open_tool(["arandr"])),
             ("Wallpaper", self.choose_wallpaper),
@@ -404,9 +404,38 @@ class AitherDesktop:
         subprocess.run(["amixer","-q","sset","Master",f"{int(float(value))}%"],
                        stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 
+    def wifi_status_label(self):
+        """Return a short, non-sensitive Wi-Fi state for quick settings."""
+        try:
+            radio = subprocess.run(
+                ["nmcli", "radio", "wifi"], text=True, capture_output=True,
+                timeout=3, check=False,
+            )
+            if radio.returncode == 0 and radio.stdout.strip().lower() == "disabled":
+                return "Wi-Fi · Off"
+            active = subprocess.run(
+                ["nmcli", "-t", "-f", "IN-USE,SSID", "device", "wifi"],
+                text=True, capture_output=True, timeout=3, check=False,
+            )
+            if active.returncode == 0 and any(
+                line.startswith("*:") for line in active.stdout.splitlines()
+            ):
+                return "Wi-Fi · Connected"
+            state = subprocess.run(
+                ["nmcli", "-t", "-f", "STATE", "general"],
+                text=True, capture_output=True, timeout=3, check=False,
+            )
+            if state.returncode == 0 and "disconnected" in state.stdout.lower():
+                return "Wi-Fi · Not connected"
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+        return "Wi-Fi settings"
+
     def open_network_settings(self):
-        try: subprocess.Popen(["xterm","-e","nmtui"])
-        except OSError as exc: messagebox.showerror("Wi-Fi",str(exc),parent=self.root)
+        try:
+            subprocess.Popen(["xterm", "-e", "nmtui"])
+        except OSError as exc:
+            messagebox.showerror("Wi-Fi", str(exc), parent=self.root)
 
     def toggle_theme(self):
         CONFIG.mkdir(parents=True,exist_ok=True)
