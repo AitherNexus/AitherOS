@@ -382,6 +382,7 @@ print("PASS: installer provisions WebKit/GTK and does not install Firefox")
 
 
 
+import importlib.machinery
 import importlib.util
 
 # Verify the registered aither:// URL protocol and its allowlisted dispatcher.
