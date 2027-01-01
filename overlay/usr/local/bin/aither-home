@@ -14,6 +14,8 @@ THEME_FILE = CONFIG / "theme"
 WALLPAPER_FILE = CONFIG / "wallpaper"
 MODE = THEME_FILE.read_text(encoding="utf-8").strip() if THEME_FILE.exists() else "light"
 APPS = [
+    ("Aither AI", "AI", ["/usr/local/bin/aither-ai"]),
+    ("Aither Voice", "VOICE", ["/usr/local/bin/aither-voice"]),
     ("Aither Web", "WEB", ["/usr/local/bin/aither-web"]),
     ("Settings", "SET", ["/usr/local/bin/aither-settings"]),
     ("Notes", "NOTE", ["/usr/local/bin/aither-notes"]),
