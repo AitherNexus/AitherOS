@@ -3,5 +3,5 @@ Type=Application
 Name=Aither Keyboard Shortcuts
 Comment=Enable Chromebook top-row keys and desktop shortcuts
 Exec=/bin/sh /usr/local/bin/aither-keyboard-setup
-OnlyShowIn=XFCE;
+OnlyShowIn=Aither;
 X-GNOME-Autostart-enabled=true
