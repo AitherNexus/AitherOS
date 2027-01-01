@@ -151,12 +151,15 @@ AI_ENTRY = AI_SOURCE / AI_MANIFEST["entrypoint"]
 ast.parse(AI_ENTRY.read_text(encoding="utf-8"), filename=str(AI_ENTRY))
 AI_LAUNCHER = OVERLAY / "usr/local/bin/aither-ai"
 launcher_source = AI_LAUNCHER.read_text(encoding="utf-8")
+ast.parse(launcher_source, filename="aither-ai-launcher")
 require("/usr/local/share/aither/packages/aither-ai.aither" in launcher_source,
         "Aither AI launcher does not install the bundled .aither package")
 HOME_SOURCE = (OVERLAY / "usr/local/bin/aither-home").read_text(encoding="utf-8")
+ast.parse(HOME_SOURCE, filename="aither-home")
 require('("Aither AI", "AI", ["/usr/local/bin/aither-ai"])' in HOME_SOURCE,
         "Aither AI is missing from Aither Home")
 VOICE_SOURCE = (OVERLAY / "usr/local/bin/aither-voice").read_text(encoding="utf-8")
+ast.parse(VOICE_SOURCE, filename="aither-voice")
 require('root.withdraw()' in VOICE_SOURCE and 'self.ui(self.root.deiconify)' in VOICE_SOURCE,
         "Hey Aither background wake behavior is not configured")
 require((OVERLAY / "etc/xdg/autostart/aither-voice.desktop").is_file(),
