@@ -189,7 +189,7 @@ app_names = {item[0] for item in app_catalogue}
 expected_apps = {
     "Aither AI", "Aither Web", "Settings", "Notes", "Files", "Terminal",
     "Paint", "Clock", "Calculator", "Calendar", "Photos", "Screenshots",
-    "Text Editor", "PDF Reader", "Media Player", "Task Manager", "Documents", "Spreadsheets", "Mail",
+    "Text Editor", "PDF Reader", "Media Player", "Task Manager", "Documents", "Spreadsheets", "Mail", "Mail",
     "Power Manager", "Bluetooth Manager", "Archive Manager",
 }
 require(app_names == expected_apps,
