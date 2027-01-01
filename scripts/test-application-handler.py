@@ -76,3 +76,67 @@ print("PASS: MIME extension declarations")
 print("PASS: desktop handler registration")
 print("PASS: default double-click associations")
 print("PASS: Aither manifest and safe relative entrypoint")
+
+# Exercise the actual .aither installer without opening GUI windows or launching
+# untrusted test code. Tkinter is stubbed so this test also runs on headless CI.
+import importlib.util
+import os
+import sys
+import tempfile
+import types
+import zipfile
+from unittest.mock import patch
+
+fake_tk = types.ModuleType("tkinter")
+fake_messagebox = types.ModuleType("tkinter.messagebox")
+fake_messagebox.askyesno = lambda *args, **kwargs: True
+fake_messagebox.showerror = lambda *args, **kwargs: None
+fake_messagebox.showinfo = lambda *args, **kwargs: None
+fake_simpledialog = types.ModuleType("tkinter.simpledialog")
+fake_simpledialog.askstring = lambda *args, **kwargs: None
+fake_tk.messagebox = fake_messagebox
+fake_tk.simpledialog = fake_simpledialog
+
+with patch.dict(sys.modules, {
+    "tkinter": fake_tk,
+    "tkinter.messagebox": fake_messagebox,
+    "tkinter.simpledialog": fake_simpledialog,
+}):
+    spec = importlib.util.spec_from_file_location("aither_open_file_test", HANDLER)
+    require(spec is not None and spec.loader is not None, "Could not load the application handler")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    with tempfile.TemporaryDirectory(prefix="aither-handler-test-") as temp:
+        home = Path(temp)
+        package = home / "sample.aither"
+        with zipfile.ZipFile(package, "w") as archive:
+            archive.writestr("manifest.json", json.dumps({
+                "id": "sample-app",
+                "name": "Sample App",
+                "version": "1.0.0",
+                "entrypoint": "bin/start",
+            }))
+            archive.writestr("bin/start", "#!/bin/sh\\necho test\\n")
+
+        with patch.dict(os.environ, {"HOME": str(home)}):
+            with patch.object(module.subprocess, "Popen") as launch:
+                module.install_aither_package(package, None)
+                installed = home / ".local/opt/sample-app/bin/start"
+                require(installed.is_file(), "Aither package entrypoint was not installed")
+                require(bool(installed.stat().st_mode & 0o111), "Installed entrypoint is not executable")
+                require(launch.call_count == 1, "Installed Aither app was not launched")
+
+            unsafe = home / "unsafe.aither"
+            with zipfile.ZipFile(unsafe, "w") as archive:
+                archive.writestr("manifest.json", json.dumps({
+                    "id": "unsafe-app",
+                    "name": "Unsafe App",
+                    "entrypoint": "../outside",
+                }))
+            with patch.object(module.messagebox, "showerror") as showerror:
+                module.install_aither_package(unsafe, None)
+                require(showerror.call_count == 1, "Unsafe entrypoint was not rejected")
+
+print("PASS: valid .aither package installs and launches")
+print("PASS: unsafe .aither entrypoint is rejected")
