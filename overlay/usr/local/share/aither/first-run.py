@@ -70,7 +70,7 @@ def main():
   for number,title,detail in [
    ("01","Choose your region","Set your country and time zone."),
    ("02","Connect your Aither Account","Verify your account with a secure QR code."),
-   ("03","Create your sign-in","Choose a PIN or password for this computer."),
+   ("03","Create your sign-in","Choose a username and password for this computer."),
   ]:
    item=tk.Frame(steps,bg="#f7f4fc",padx=13,pady=11)
    item.pack(fill="x",pady=5)
@@ -106,18 +106,17 @@ def main():
   show(region)
  def account_page():
   for w in footer.winfo_children():w.destroy()
-  heading.config(text="Create your account");subtitle.config(text="Connect your Aither Account, then create this computer's local sign-in.")
+  heading.config(text="Create your account");subtitle.config(text="Choose the username and password you will use to sign in to this computer.")
   for w in account.winfo_children():w.destroy()
   label(account,"Full name");full=tk.Entry(account,font=("Inter",12),relief="flat",bg="white",fg=FG);full.pack(fill="x",ipady=8,pady=(5,11))
   label(account,"Username");username=tk.Entry(account,font=("Inter",12),relief="flat",bg="white",fg=FG);username.pack(fill="x",ipady=8,pady=(5,11))
   tk.Label(account,text="Letters, numbers, underscores and hyphens. Must start with a letter.",fg="#756e83",bg=BG,font=("Inter",9)).pack(anchor="w",pady=(0,10))
-  label(account,"Local sign-in method")
-  method=tk.StringVar(value="pin")
-  choice=tk.Frame(account,bg=BG);choice.pack(anchor="w",pady=4)
-  tk.Radiobutton(choice,text="PIN (6–12 digits)",variable=method,value="pin",bg=BG,fg=FG,selectcolor="#eee8ff").pack(side="left",padx=(0,16))
-  tk.Radiobutton(choice,text="Password",variable=method,value="password",bg=BG,fg=FG,selectcolor="#eee8ff").pack(side="left")
-  label(account,"PIN or password");credential=tk.Entry(account,show="●",font=("Inter",12),relief="flat",bg="white",fg=FG);credential.pack(fill="x",ipady=8,pady=(5,10))
-  label(account,"Confirm PIN or password");confirm=tk.Entry(account,show="●",font=("Inter",12),relief="flat",bg="white",fg=FG);confirm.pack(fill="x",ipady=8,pady=(5,10))
+  label(account,"Password")
+  credential=tk.Entry(account,show="●",font=("Inter",12),relief="flat",bg="white",fg=FG)
+  credential.pack(fill="x",ipady=8,pady=(5,10))
+  label(account,"Confirm password")
+  confirm=tk.Entry(account,show="●",font=("Inter",12),relief="flat",bg="white",fg=FG)
+  confirm.pack(fill="x",ipady=8,pady=(5,10))
   identity={"user":None}
   connect=tk.Button(account,text="Connect Aither Account with QR",bg="#eee8ff",fg=PURPLE,relief="flat",font=("Inter",10,"bold"),padx=15,pady=9)
   connect.pack(anchor="w",pady=(4,7))
@@ -139,9 +138,8 @@ def main():
    if not re.fullmatch(r"[a-z_][a-z0-9_-]{0,31}",user):status.config(text="Enter a valid username (lowercase letters, numbers, _ or -).");return
    if not identity["user"]:status.config(text="Connect your Aither Account using the QR code first.");return
    if secret!=again:status.config(text="The PIN or password entries do not match.");return
-   if method.get()=="pin" and not re.fullmatch(r"\d{6,12}",secret):status.config(text="Your PIN must contain 6–12 digits.");return
-   if method.get()=="password" and (len(secret)<8 or "\n" in secret or ":" in secret):status.config(text="Use a password with at least 8 characters.");return
-   payload={"full_name":name,"username":user,"credential":secret,"method":method.get(),"aither_user_id":identity["user"].get("id"),"aither_email":identity["user"].get("email")}
+   if len(secret)<8 or "\n" in secret or ":" in secret:status.config(text="Use a password with at least 8 characters.");return
+   payload={"full_name":name,"username":user,"credential":secret,"method":"password","aither_user_id":identity["user"].get("id"),"aither_email":identity["user"].get("email")}
    try:
     result=subprocess.run(["pkexec","/usr/bin/python3","/usr/local/sbin/aither-create-account"],input=json.dumps(payload),capture_output=True,text=True,timeout=90)
     if result.returncode:status.config(text=(result.stderr or result.stdout or "Could not create account.").strip()[-300:]);return
