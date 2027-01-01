@@ -199,3 +199,54 @@ start_page = (OVERLAY / "usr/share/aither-web/start.html").read_text(encoding="u
 require("aither-search://search?q=" in start_page, "Aither Web start-page search does not use its custom search route")
 require("Search the web or enter an address" in start_page, "Aither Web start page is missing its search field")
 print("PASS: Aither Web uses its own WebKit window and renders custom web-search results")
+
+
+# Exercise Aither Search parsing without importing GTK/WebKit (headless CI safe).
+import html as html_module
+import urllib.parse as urllib_parse
+from html.parser import HTMLParser
+
+browser_tree = ast.parse(browser_source, filename=str(BROWSER))
+parser_nodes = [
+    node for node in browser_tree.body
+    if isinstance(node, ast.ClassDef) and node.name == "SearchParser"
+]
+document_nodes = [
+    node for node in browser_tree.body
+    if isinstance(node, ast.FunctionDef) and node.name == "results_document"
+]
+require(len(parser_nodes) == 1 and len(document_nodes) == 1,
+        "Aither Search parser or result renderer is missing")
+isolated = ast.Module(body=parser_nodes + document_nodes, type_ignores=[])
+namespace = {
+    "HTMLParser": HTMLParser,
+    "urllib": types.SimpleNamespace(parse=urllib_parse),
+    "html": html_module,
+    "MAX_RESULTS": 15,
+}
+exec(compile(isolated, str(BROWSER), "exec"), namespace)
+parser = namespace["SearchParser"]()
+parser.feed(
+    '<div class="result"><a class="result__a" href="https://example.com/a">'
+    'Example &amp; Site</a><a class="result__snippet">Useful snippet &amp; detail</a></div>'
+    '<a class="result__a" href="javascript:alert(1)">Unsafe result</a>'
+)
+parser.close()
+require(len(parser.results) == 1, "Aither Search did not filter invalid result URLs")
+require(parser.results[0]["title"] == "Example & Site", "Aither Search did not decode result titles")
+require(parser.results[0]["snippet"] == "Useful snippet & detail", "Aither Search did not capture snippets")
+rendered = namespace["results_document"]('<script>alert("x")</script>', parser.results)
+require("&lt;script&gt;" in rendered, "Search query text is not HTML-escaped")
+require("Useful snippet &amp; detail" in rendered, "Search snippets are not safely rendered")
+require("javascript:" not in rendered, "Unsafe search result URL reached the results page")
+
+installer = (OVERLAY / "usr/local/sbin/aither-install-desktop").read_text(encoding="utf-8")
+require("gir1.2-webkit2-4.1" in installer and "python3-gi" in installer,
+        "Desktop installer is missing Aither Web's GTK/WebKit runtime dependencies")
+require("firefox-esr" not in installer, "Desktop installer still installs Firefox ESR")
+require("/usr/local/bin/aither-web" in installer,
+        "Desktop installer does not set the Aither Web launcher executable")
+require("aitherSearch.postMessage" in start_page,
+        "Aither start page is not connected to the native search bridge")
+print("PASS: Aither Search parser, HTML escaping, URL filtering, and search bridge")
+print("PASS: installer provisions WebKit/GTK and does not install Firefox")
