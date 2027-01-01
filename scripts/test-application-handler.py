@@ -192,7 +192,7 @@ ast.parse(browser_source, filename=str(BROWSER))
 require("WebKit2.WebView.new_with_user_content_manager(manager)" in browser_source, "Aither Web is not using its own WebKit browser view")
 require("html.duckduckgo.com/html/" in browser_source, "Aither Web custom search provider is missing")
 require("def results_document(" in browser_source, "Aither Web does not render its own search-results page")
-require("def on_decide_policy(" in browser_source and "aither-search://" in browser_source,
+require('register_script_message_handler("aitherSearch")' in browser_source and "aitherSearch.postMessage" in browser_source,
         "Aither Web does not route its internal search action into its browser")
 require("Firefox" not in browser_source, "Aither Web must not launch Firefox")
 require("if len(sys.argv) > 1:" in browser_source and "browser.current_view().load_uri(target)" in browser_source,
