@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-aither-package">
+    <comment>Aither OS application package</comment>
+    <glob pattern="*.aither"/>
+  </mime-type>
   <mime-type type="application/x-ms-dos-executable">
     <comment>Windows executable</comment>
     <glob pattern="*.exe"/>
