@@ -42,6 +42,116 @@ def settings_app():
     return next(app for app in APPS if app[0] == "Settings")
 
 
+def draw_app_icon(canvas, cx, cy, size, name, colors):
+    """Draw a recognizable, dependency-free mini illustration for an app."""
+    s = size / 48.0
+    def xy(x, y): return cx + x*s, cy + y*s
+    def rect(x1, y1, x2, y2, **kw):
+        canvas.create_rectangle(*xy(x1,y1), *xy(x2,y2), **kw)
+    def oval(x1, y1, x2, y2, **kw):
+        canvas.create_oval(*xy(x1,y1), *xy(x2,y2), **kw)
+    def line(points, **kw):
+        canvas.create_line(*[v for p in points for v in xy(*p)], **kw)
+    def poly(points, **kw):
+        canvas.create_polygon(*[v for p in points for v in xy(*p)], **kw)
+    def txt(x, y, value, **kw):
+        canvas.create_text(*xy(x,y), text=value, **kw)
+    bg = colors.get("icon_bg", "#eee8ff")
+    ink = colors.get("icon_ink", "#50358e")
+    accent = colors.get("icon_accent", "#9b7bea")
+    white = "#ffffff"
+    key = name.lower()
+    # Soft rounded-square base, then a unique pictogram for each app.
+    rect(1, 1, 47, 47, fill=bg, outline="", width=0)
+    if "ai" in key:
+        oval(12, 12, 36, 36, fill=accent, outline="")
+        oval(19, 18, 22, 21, fill=white, outline="")
+        oval(28, 18, 31, 21, fill=white, outline="")
+        line([(19,28),(24,32),(29,28)], fill=white, width=max(1,int(2*s)), smooth=True)
+        for x,y in [(8,12),(38,10),(39,35),(9,37)]:
+            line([(x-2,y),(x+2,y)], fill=ink, width=max(1,int(2*s)))
+            line([(x,y-2),(x,y+2)], fill=ink, width=max(1,int(2*s)))
+    elif "web" in key:
+        oval(8, 8, 40, 40, fill=white, outline=ink, width=max(1,int(2*s)))
+        oval(17, 8, 31, 40, outline=accent, width=max(1,int(2*s)))
+        line([(9,24),(39,24)], fill=accent, width=max(1,int(2*s)))
+        line([(13,15),(35,15)], fill=accent, width=max(1,int(s)))
+        line([(13,33),(35,33)], fill=accent, width=max(1,int(s)))
+    elif "settings" in key:
+        oval(8,8,40,40,fill=accent,outline="")
+        for a in range(0,360,45):
+            import math
+            x1,y1=xy(24+14*math.cos(math.radians(a)),24+14*math.sin(math.radians(a)))
+            x2,y2=xy(24+20*math.cos(math.radians(a)),24+20*math.sin(math.radians(a)))
+            canvas.create_line(x1,y1,x2,y2,fill=ink,width=max(2,int(5*s)),capstyle="round")
+        oval(17,17,31,31,fill=white,outline=ink,width=max(1,int(2*s)))
+        oval(21,21,27,27,fill=accent,outline="")
+    elif "notes" in key or "text editor" in key or "pdf" in key:
+        poly([(12,6),(30,6),(38,14),(38,42),(12,42)],fill=white,outline=ink,width=max(1,int(2*s)))
+        poly([(30,6),(30,14),(38,14)],fill=bg,outline=ink,width=max(1,int(s)))
+        for yy in [22,28,34]:
+            line([(17,yy),(32,yy)],fill=accent if "pdf" not in key else "#d65a62",width=max(1,int(2*s)))
+        if "pdf" in key: txt(24,17,"PDF",fill="#c94e59",font=("Inter",max(5,int(7*s)),"bold"))
+    elif "files" in key:
+        poly([(6,14),(20,14),(24,18),(42,18),(42,39),(6,39)],fill="#e8b75c",outline="#a56b24",width=max(1,int(2*s)))
+        rect(7,20,41,38,fill="#f6d58d",outline="#a56b24",width=max(1,int(s)))
+    elif "terminal" in key:
+        rect(6,9,42,39,fill="#242337",outline=ink,width=max(1,int(2*s)))
+        line([(13,19),(20,24),(13,29)],fill="#9fe2b0",width=max(1,int(3*s)))
+        line([(24,30),(34,30)],fill=white,width=max(1,int(2*s)))
+    elif "paint" in key:
+        oval(7,8,41,40,fill="#f4c66c",outline="#a56b24",width=max(1,int(2*s)))
+        for x,y,col in [(17,16,"#e66a77"),(29,15,"#6f9de8"),(34,27,"#68b88a"),(20,33,"#a77be2")]:
+            oval(x-3,y-3,x+3,y+3,fill=col,outline="")
+        oval(28,29,40,41,fill=bg,outline="")
+    elif "clock" in key:
+        oval(7,7,41,41,fill=white,outline=ink,width=max(1,int(3*s)))
+        line([(24,13),(24,24),(33,29)],fill=accent,width=max(1,int(3*s)))
+        oval(21,21,27,27,fill=ink,outline="")
+    elif "calculator" in key:
+        rect(9,6,39,42,fill="#454052",outline=ink,width=max(1,int(2*s)))
+        rect(13,10,35,18,fill="#bde5d0",outline="")
+        for yy in [24,32]:
+            for xx in [16,24,32]: oval(xx-2,yy-2,xx+2,yy+2,fill=white,outline="")
+    elif "calendar" in key:
+        rect(7,10,41,40,fill=white,outline=ink,width=max(1,int(2*s)))
+        rect(7,10,41,19,fill="#e47b91",outline="")
+        for xx in [16,32]: line([(xx,6),(xx,15)],fill=ink,width=max(1,int(3*s)))
+        for yy in [25,32]:
+            for xx in [16,24,32]: oval(xx-1.5,yy-1.5,xx+1.5,yy+1.5,fill=accent,outline="")
+    elif "photo" in key or "screenshot" in key:
+        rect(6,10,42,38,fill=white,outline=ink,width=max(1,int(2*s)))
+        oval(28,15,35,22,fill="#e9b95e",outline="")
+        poly([(9,34),(20,21),(27,29),(33,24),(40,34)],fill="#80b99b",outline="")
+        if "screenshot" in key:
+            line([(17,5),(10,5),(10,12)],fill=accent,width=max(1,int(3*s)))
+            line([(31,5),(38,5),(38,12)],fill=accent,width=max(1,int(3*s)))
+    elif "media" in key:
+        oval(7,7,41,41,fill="#e46d86",outline="")
+        poly([(19,14),(34,24),(19,34)],fill=white,outline="")
+    elif "task" in key:
+        rect(7,8,41,40,fill=white,outline=ink,width=max(1,int(2*s)))
+        for x,h,col in [(14,10,"#8c72d6"),(23,19,"#69b99a"),(32,14,"#e7ad5d")]:
+            rect(x,34-h,x+5,34,fill=col,outline="")
+        line([(12,35),(36,35)],fill=ink,width=max(1,int(s)))
+    elif "power" in key:
+        rect(9,14,39,36,fill=white,outline=ink,width=max(1,int(2*s)))
+        rect(39,20,43,30,fill=ink,outline="")
+        rect(13,18,31,32,fill="#70c59a",outline="")
+        line([(24,5),(24,23)],fill=accent,width=max(1,int(4*s)))
+        oval(15,5,33,23,outline=accent,width=max(1,int(3*s)))
+        rect(18,5,30,14,fill=bg,outline="")
+    elif "bluetooth" in key:
+        line([(24,5),(24,43),(37,31),(12,15),(24,24),(37,13),(24,5)],fill="#478fd7",width=max(1,int(4*s)),jointstyle="round")
+    elif "archive" in key:
+        rect(7,13,41,39,fill="#d6a66b",outline="#8c5e35",width=max(1,int(2*s)))
+        rect(6,9,42,18,fill="#e8c28c",outline="#8c5e35",width=max(1,int(2*s)))
+        rect(19,20,29,25,fill="#fff0cf",outline="#8c5e35",width=max(1,int(s)))
+    else:
+        oval(8,8,40,40,fill=accent,outline="")
+        txt(24,24,"✦",fill=white,font=("Inter",max(12,int(19*s)),"bold"))
+
+
 def palette():
     mode = THEME_FILE.read_text(encoding="utf-8").strip() if THEME_FILE.exists() else "light"
     if mode == "dark":
@@ -244,14 +354,11 @@ class AitherDesktop:
             c.create_rectangle(tx, ty, tx+tile_w, ty+tile_h,
                                fill=colors["tile"], outline=colors["edge"], width=1,
                                tags=(f"tile-{index}",))
-            icon_size = min(46, max(24, tile_h-34))
-            icon_top = ty + 6
-            c.create_oval(tx+(tile_w-icon_size)//2, icon_top,
-                          tx+(tile_w+icon_size)//2, icon_top+icon_size,
-                          fill=colors["accent"], outline="", tags=(f"tile-{index}",))
-            c.create_text(tx+tile_w//2, icon_top+icon_size//2, text=short,
-                          fill=colors["accent_text"], font=("Inter", 7, "bold"),
-                          tags=(f"tile-{index}",))
+            icon_size = min(48, max(30, tile_h-32))
+            icon_top = ty + 5
+            draw_app_icon(c, tx+tile_w//2, icon_top+icon_size//2,
+                          icon_size, name, colors)
+            c.addtag_withtag(f"tile-{index}", "current") if False else None
             c.create_text(tx+tile_w//2, ty+tile_h-13, text=name,
                           fill=colors["fg"], font=("Inter", 9, "bold"),
                           tags=(f"tile-{index}",))
@@ -364,15 +471,23 @@ class AitherDesktop:
             matches = [app for app in APPS if query.get().casefold() in app[0].casefold()]
             for index, app in enumerate(matches):
                 name, short, _command = app
+                cell = tk.Frame(listing, bg=colors["tile"], highlightthickness=1,
+                                highlightbackground=colors["edge"])
+                cell.grid(row=index // 2, column=index % 2, sticky="ew",
+                          padx=3, pady=3)
+                icon = tk.Canvas(cell, width=38, height=38, bg=colors["tile"],
+                                 highlightthickness=0, bd=0)
+                icon.pack(side="left", padx=(6, 2), pady=4)
+                draw_app_icon(icon, 19, 19, 32, name, colors)
                 button = tk.Button(
-                    listing, text=f"{short}  ·  {name}", anchor="w",
-                    font=("Inter", 9, "bold"), bg=colors["tile"], fg=colors["fg"],
+                    cell, text=name, anchor="w", font=("Inter", 9, "bold"),
+                    bg=colors["tile"], fg=colors["fg"],
                     activebackground=colors["edge"], relief="flat", bd=0,
-                    padx=9, pady=5,
+                    padx=5, pady=10,
                     command=lambda selected=app: (win.destroy(), self.open_app(selected)),
                 )
-                button.grid(row=index // 2, column=index % 2, sticky="ew",
-                            padx=3, pady=3)
+                button.pack(side="left", fill="both", expand=True)
+                icon.bind("<Button-1>", lambda _e, selected=app: (win.destroy(), self.open_app(selected)))
             if not matches:
                 tk.Label(listing, text="No apps found", bg=colors["glass"],
                          fg=colors["muted"], font=("Inter", 10)).grid(
