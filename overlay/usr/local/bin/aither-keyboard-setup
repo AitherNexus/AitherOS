@@ -1,45 +1,50 @@
 #!/bin/sh
-# Configure ASUS Chromebook top-row keys and familiar XFCE shortcuts.
+# Native Openbox keyboard bindings for the ASUS Chromebook C201PA.
 set -eu
+command -v xbindkeys >/dev/null 2>&1 || exit 0
+command -v xdotool >/dev/null 2>&1 || exit 0
+mkdir -p "$HOME/.config/aither"
+CONFIG="$HOME/.config/aither/xbindkeysrc"
+cat > "$CONFIG" <<'EOF'
+# Chromebook top row
+"xdotool key --clearmodifiers alt+Left"
+  XF86Back
+"xdotool key --clearmodifiers alt+Right"
+  XF86Forward
+"xdotool key --clearmodifiers ctrl+r"
+  XF86Refresh
+"xdotool key --clearmodifiers F11"
+  XF86FullScreen
+"rofi -show window"
+  XF86Scale
 
-CHANNEL="xfce4-keyboard-shortcuts"
+# Brightness and sound
+"brightnessctl set 5%-"
+  XF86MonBrightnessDown
+"brightnessctl set 5%+"
+  XF86MonBrightnessUp
+"amixer -q sset Master toggle"
+  XF86AudioMute
+"amixer -q sset Master 5%-"
+  XF86AudioLowerVolume
+"amixer -q sset Master 5%+"
+  XF86AudioRaiseVolume
 
-bind_key() {
-    key="$1"
-    action="$2"
-    xfconf-query --channel "$CHANNEL" --property "/commands/custom/$key" \
-        --create --type string --set "$action" >/dev/null 2>&1 || {
-        printf '[Aither keyboard] Could not bind %s\n' "$key" >&2
-    }
-}
-
-# Chromebook top row: browser navigation and display controls.
-bind_key "XF86Back" "xdotool key --clearmodifiers alt+Left"
-bind_key "XF86Forward" "xdotool key --clearmodifiers alt+Right"
-bind_key "XF86Refresh" "xdotool key --clearmodifiers ctrl+r"
-bind_key "XF86FullScreen" "xdotool key --clearmodifiers F11"
-
-# The Chromebook C201PA overview key is XF86Scale (not F1-F12).
-bind_key "<Super>Tab" "rofi -show window"
-bind_key "XF86Scale" "rofi -show window"
-
-# Brightness, sound, and the power menu.
-bind_key "XF86MonBrightnessDown" "brightnessctl set 5%-"
-bind_key "XF86MonBrightnessUp" "brightnessctl set 5%+"
-bind_key "XF86AudioMute" "sh -c 'pactl set-sink-mute @DEFAULT_SINK@ toggle 2>/dev/null || amixer -q sset Master toggle'"
-bind_key "XF86AudioLowerVolume" "sh -c 'pactl set-sink-volume @DEFAULT_SINK@ -5% 2>/dev/null || amixer -q sset Master 5%-'"
-bind_key "XF86AudioRaiseVolume" "sh -c 'pactl set-sink-volume @DEFAULT_SINK@ +5% 2>/dev/null || amixer -q sset Master 5%+'"
-bind_key "XF86PowerOff" "xfce4-session-logout --prompt"
-
-# Familiar desktop shortcuts. XFCE keeps its standard Alt+Tab and Alt+F4
-# behavior; these add common launcher, file, terminal, and lock shortcuts.
-bind_key "<Primary><Alt>t" "xfce4-terminal"
-bind_key "<Super>e" "thunar"
-bind_key "<Super>r" "xfce4-appfinder --collapsed"
-bind_key "<Super>d" "xfdesktop --show-desktop"
-bind_key "<Super>l" "xflock4"
-bind_key "<Super>space" "/usr/local/bin/aither-home"
-bind_key "<Primary><Alt>s" "/usr/local/bin/aither-settings"
-bind_key "<Primary><Shift>Escape" "xfce4-taskmanager"
-
-printf '[Aither keyboard] Chromebook controls and desktop shortcuts configured.\n'
+# Aither and common shortcuts
+"xfce4-terminal"
+  Control+Alt + t
+"thunar"
+  Mod4 + e
+"rofi -show drun"
+  Mod4 + r
+"dm-tool lock"
+  Mod4 + l
+"/usr/local/bin/aither-settings"
+  Control+Alt + s
+"xfce4-taskmanager"
+  Control+Shift + Escape
+"/usr/local/bin/aither-power-menu"
+  XF86PowerOff
+EOF
+pkill -x xbindkeys 2>/dev/null || true
+xbindkeys -f "$CONFIG"
