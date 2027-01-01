@@ -1,0 +1,37 @@
+#!/usr/bin/python3
+"""Root-only account administration for Aither Identity."""
+import argparse
+import os
+import sys
+
+sys.path.insert(0, "/usr/lib/python3/dist-packages")
+from aither_identity import set_password, disable_user, list_users
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Manage Aither OS local identities")
+    sub = parser.add_subparsers(dest="command", required=True)
+    add = sub.add_parser("set-password")
+    add.add_argument("username")
+    add.add_argument("--display-name", default="")
+    disable = sub.add_parser("disable")
+    disable.add_argument("username")
+    sub.add_parser("list")
+    args = parser.parse_args()
+    if os.geteuid() != 0:
+        raise SystemExit("Aither Identity administration requires root privileges.")
+    if args.command == "set-password":
+        password = sys.stdin.readline().rstrip("\\n")
+        set_password(args.username, password, args.display_name)
+        print("Aither password updated.")
+    elif args.command == "disable":
+        disable_user(args.username)
+        print("Aither account disabled.")
+    else:
+        for username, record in sorted(list_users().items()):
+            state = "active" if record.get("active") else "disabled"
+            print(f"{username}\\t{record.get('display_name', '')}\\t{state}")
+
+
+if __name__ == "__main__":
+    main()
