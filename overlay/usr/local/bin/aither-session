@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Start the independent Aither desktop session under LightDM.
+set -Eeuo pipefail
+export XDG_CURRENT_DESKTOP=Aither
+export XDG_SESSION_DESKTOP=aither
+export DESKTOP_SESSION=aither
+export GTK_THEME="$(cat "$HOME/.config/aither/theme" 2>/dev/null || echo Adwaita)"
+mkdir -p "$HOME/.config/aither"
+openbox --replace &
+WM_PID=$!
+cleanup() {
+  kill "$WM_PID" 2>/dev/null || true
+}
+trap cleanup EXIT INT TERM
+sleep 1
+if [[ -x /usr/local/bin/aither-keyboard-setup ]]; then
+  /usr/local/bin/aither-keyboard-setup >/tmp/aither-keyboard-setup.log 2>&1 || true
+fi
+exec /usr/local/bin/aither-home
