@@ -130,6 +130,8 @@ test -f "$ROOT/overlay/etc/xdg/autostart/aither-keyboard.desktop" || fail "Aithe
 test -f "$ROOT/overlay/usr/local/bin/aither-keyboard-setup" || fail "Aither keyboard shortcut setup is missing."
 test -f "$ROOT/overlay/usr/local/bin/aither-open-file" || fail "Aither package handler is missing."
 test -f "$ROOT/overlay/usr/local/bin/aither-web" || fail "The custom Aither Web browser is missing."
+test -f "$ROOT/overlay/usr/share/aither-web/start.html" || fail "The custom Aither Web start page is missing."
+test -f "$ROOT/overlay/usr/share/icons/hicolor/scalable/apps/aither-web.svg" || fail "The Aither Web icon is missing."
 test -f "$ROOT/overlay/usr/share/applications/aither-package-handler.desktop" || fail "Aither package handler desktop entry is missing."
 test -f "$ROOT/overlay/usr/share/mime/packages/aither-apps.xml" || fail "Aither package MIME definitions are missing."
 test -f "$ROOT/overlay/etc/xdg/mimeapps.list" || fail "Aither package MIME associations are missing."
