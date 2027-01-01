@@ -236,7 +236,8 @@ print("PASS: Files has its own title, launcher, and full file-manager backend")
 browser_source = (OVERLAY / "usr/local/bin/aither-web").read_text(encoding="utf-8")
 ast.parse(browser_source, filename="aither-web")
 for feature in ("WebKit2.WebContext.get_default()", "download-started", "add_bookmark",
-                "show_history", "show_downloads", "on_key_press", "Gtk.Notebook"):
+                "show_history", "show_downloads", "on_key_press", "Gtk.Notebook",
+                "decide-policy", "on_decide_policy", "handle_aither_address"):
     require(feature in browser_source, f"Aither Web is missing browser feature: {feature}")
 print("PASS: Aither Web has tabs, bookmarks, history, downloads and keyboard shortcuts")
 
