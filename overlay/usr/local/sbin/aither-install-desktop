@@ -27,7 +27,7 @@ apt-get install -y --no-install-recommends \
   desktop-base policykit-1 policykit-1-gnome \
   python3-tk python3-qrcode python3-pil iso-codes tzdata adwaita-icon-theme \
   ristretto xfce4-screenshooter galculator orage mousepad xterm \
-  atril mpv blueman xarchiver abiword gnumeric xfce4-power-manager xfce4-settings \
+  atril mpv blueman xarchiver abiword gnumeric claws-mail xfce4-power-manager xfce4-settings \
   brightnessctl network-manager wpasupplicant wireless-regdb firmware-brcm80211 \
   alsa-utils
 
