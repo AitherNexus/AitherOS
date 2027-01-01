@@ -150,9 +150,9 @@ class Settings:
                                          self.start_update)
         self.update_button.pack(anchor="w", padx=14, pady=(5, 12))
 
-        browser = self.card(shell, "Browser", "Browse the web with Aither Browser.")
-        self.button(browser, "Open Aither Browser",
-                    lambda: self.open_tool(["firefox-esr"])).pack(
+        browser = self.card(shell, "Browser", "Browse with the custom Aither Web browser.")
+        self.button(browser, "Open Aither Web",
+                    lambda: self.open_tool(["/usr/local/bin/aither-web"])).pack(
                         anchor="w", padx=14, pady=12)
 
         system = self.card(shell, "System settings",
