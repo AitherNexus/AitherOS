@@ -84,7 +84,7 @@ if '("PDF Reader", "PDF", ["atril"])' not in home_source or '("Media Player", "P
     raise AssertionError("The expanded built-in app catalogue is incomplete")
 if "tk.Scrollbar" in home_source or "yscrollcommand" in home_source:
     raise AssertionError("Aither desktop must not require visible scrollbars")
-if "listing.grid(" not in home_source:
+if "button.grid(" not in home_source:
     raise AssertionError("Aither app launcher must use a no-scrollbar app grid")
 
 setup_source = (root / "overlay/usr/local/share/aither/first-run.py").read_text(encoding="utf-8")
