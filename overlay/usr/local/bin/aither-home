@@ -66,6 +66,7 @@ class AitherDesktop:
         self.wallpaper_image = None
         self.last_theme = None
         self.render()
+        self.build_taskbar(current_mode)
         self.root.after(1000, self.tick)
 
     def clear_search(self, _event=None):
@@ -157,7 +158,7 @@ class AitherDesktop:
     def render(self, _event=None):
         c = self.canvas
         width = max(self.root.winfo_width(), 640)
-        height = max(self.root.winfo_height(), 420)
+        height = max(self.canvas.winfo_height(), 420)
         colors = palette()
         self.last_theme = colors
         c.delete("all")
@@ -346,7 +347,7 @@ class AitherDesktop:
         grid.pack(fill="x", padx=12)
         actions = [
             ("Wi-Fi", self.open_network_settings),
-            ("Bluetooth", lambda: self.open_tool(["blueman-manager"])),
+            ("Task Manager", lambda: self.open_tool(["xfce4-taskmanager"])),
             ("Display", lambda: self.open_tool(["xfce4-display-settings"])),
             ("Wallpaper", self.choose_wallpaper),
             ("Light / Dark", self.toggle_theme),
