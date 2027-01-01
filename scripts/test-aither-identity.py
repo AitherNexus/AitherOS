@@ -16,6 +16,12 @@ with tempfile.TemporaryDirectory() as directory:
     assert identity.verify_credential("daniel", "Aither-Test-Password-42")
     assert not identity.verify_credential("daniel", "wrong-password")
     assert not identity.verify_credential("unknown", "Aither-Test-Password-42")
+    assert not identity.verify_credential("daniel", None)
+    try:
+        identity.set_credential("daniel", None)
+        raise AssertionError("Non-text credentials must be rejected")
+    except ValueError:
+        pass
     assert identity.list_users()["daniel"]["kdf"] == "scrypt"
     assert "Aither-Test-Password-42" not in identity.STORE.read_text()
     assert (identity.STORE.stat().st_mode & 0o777) == 0o600
