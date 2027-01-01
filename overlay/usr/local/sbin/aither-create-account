@@ -27,8 +27,16 @@ if marker.exists():
     raise SystemExit("Setup is already complete.")
 if subprocess.run(["id", "-u", username], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
     raise SystemExit("That username is already in use.")
-subprocess.run(["useradd", "--create-home", "--shell", "/bin/bash", "--groups", "sudo", "--comment", full_name, username], check=True)
-subprocess.run(["chpasswd"], input=f"{username}:{credential}\n", text=True, check=True)
+subprocess.run(["useradd", "--create-home", "--shell", "/bin/bash", "--password", "!", "--groups", "sudo", "--comment", full_name, username], check=True)
+try:
+    subprocess.run(
+        ["/usr/local/sbin/aither-authctl", "set-credential", username,
+         "--display-name", full_name, "--method", method],
+        input=credential + "\n", text=True, check=True,
+    )
+except Exception:
+    subprocess.run(["userdel", "--remove", username], check=False)
+    raise
 # Store only the account association metadata; never store OAuth tokens.
 aither_id = str(data.get("aither_user_id", ""))
 aither_email = str(data.get("aither_email", ""))
