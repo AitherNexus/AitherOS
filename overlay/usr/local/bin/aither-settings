@@ -322,7 +322,7 @@ class Settings:
                 show="*", parent=self.root,
             )
             method = "pin"
-            valid = bool(secret and re.fullmatch(r"\\d{6,12}", secret))
+            valid = bool(secret and re.fullmatch(r"\d{6,12}", secret))
             mismatch_message = "Your PIN must contain 6–12 digits."
         else:
             secret = simpledialog.askstring(
@@ -330,7 +330,7 @@ class Settings:
                 show="*", parent=self.root,
             )
             method = "password"
-            valid = bool(secret and 8 <= len(secret) <= 1024 and "\\n" not in secret and "\\r" not in secret)
+            valid = bool(secret and 8 <= len(secret) <= 1024 and "\n" not in secret and "\r" not in secret)
             mismatch_message = "Your password must contain 8–1024 characters and no line breaks."
         if secret is None:
             return
