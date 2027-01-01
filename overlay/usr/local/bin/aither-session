@@ -10,9 +10,11 @@ mkdir -p "$HOME/.config/aither"
 openbox --replace &
 WM_PID=$!
 POLKIT_PID=""
+XSETTINGS_PID=""
 cleanup() {
   pkill -x xbindkeys 2>/dev/null || true
   if [[ -n "$POLKIT_PID" ]]; then kill "$POLKIT_PID" 2>/dev/null || true; fi
+  if [[ -n "$XSETTINGS_PID" ]]; then kill "$XSETTINGS_PID" 2>/dev/null || true; fi
   kill "$WM_PID" 2>/dev/null || true
 }
 trap cleanup EXIT INT TERM
@@ -39,6 +41,7 @@ fi
 # Start XSettings so GTK apps receive the selected Aither appearance.
 if command -v xfsettingsd >/dev/null 2>&1; then
   xfsettingsd --replace >/tmp/aither-xsettings.log 2>&1 &
+  XSETTINGS_PID=$!
 fi
 /usr/local/bin/aither-apply-theme || true
 if [[ -x /usr/local/bin/aither-keyboard-setup ]]; then
