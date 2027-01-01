@@ -27,10 +27,13 @@ def main():
         if not display:
             display = username
         run("useradd", "--create-home", "--shell", "/bin/bash",
-            "--comment", display, username)
+            "--password", "!", "--comment", display, username)
         try:
-            subprocess.run(["chpasswd"], input=f"{username}:{request['password']}\n",
-                           text=True, check=True)
+            subprocess.run(
+                ["/usr/local/sbin/aither-authctl", "set-credential", username,
+                 "--display-name", display, "--method", "password"],
+                input=request["password"] + "\\n", text=True, check=True,
+            )
             if request.get("admin") is True:
                 run("usermod", "--append", "--groups", "sudo", username)
         except Exception:
@@ -44,7 +47,7 @@ def main():
             raise SystemExit("That account does not exist.")
         if username in ("root", "debian") or entry.pw_uid < 1000:
             raise SystemExit("Built-in and system accounts cannot be removed here.")
-        run("userdel", "--remove", username)
+        run("/usr/local/sbin/aither-authctl", "disable", username)\n        run("userdel", "--remove", username)
         print(f"Removed {username} and its home folder.")
     else:
         raise SystemExit("Unknown account action.")
