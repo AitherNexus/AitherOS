@@ -29,9 +29,6 @@ if subprocess.run(["id", "-u", username], stdout=subprocess.DEVNULL, stderr=subp
     raise SystemExit("That username is already in use.")
 subprocess.run(["useradd", "--create-home", "--shell", "/bin/bash", "--groups", "sudo", "--comment", full_name, username], check=True)
 subprocess.run(["chpasswd"], input=f"{username}:{credential}\n", text=True, check=True)
-marker.parent.mkdir(parents=True, exist_ok=True)
-marker.write_text("complete\n", encoding="utf-8")
-os.chmod(marker, 0o644)
 # Store only the account association metadata; never store OAuth tokens.
 aither_id = str(data.get("aither_user_id", ""))
 aither_email = str(data.get("aither_email", ""))
@@ -67,3 +64,6 @@ config = user_home / ".config/aither"
 config.mkdir(parents=True, exist_ok=True)
 (user_home / ".config/aither/first-run-complete").write_text("complete\n", encoding="utf-8")
 subprocess.run(["chown", "-R", f"{username}:{username}", str(user_home / ".config")], check=True)
+marker.parent.mkdir(parents=True, exist_ok=True)
+marker.write_text("complete\n", encoding="utf-8")
+os.chmod(marker, 0o644)
