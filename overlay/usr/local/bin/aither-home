@@ -67,6 +67,8 @@ class AitherDesktop:
         self.root.attributes("-fullscreen", True)
         self.root.bind("<Escape>", self.clear_search)
         self.root.bind("<Control-k>", lambda _e: self.search.focus_set())
+        self.root.bind("<Control-Escape>", lambda _e: self.open_start_menu())
+        self.root.bind("<Control-Alt-q>", lambda _e: self.open_quick_settings())
         self.root.bind("<Control-Alt-s>", lambda _e: self.open_app(settings_app()))
         self.query = tk.StringVar()
         self.query.trace_add("write", lambda *_: self.render())
@@ -224,7 +226,7 @@ class AitherDesktop:
 
         visible = [app for app in APPS if self.query.get().casefold() in app[0].casefold()]
         if not self.query.get().strip():
-            visible = APPS[:10]
+            visible = APPS[:15]
         columns = min(5, max(1, int((panel_w-60)//140)))
         tile_w = min(124, (panel_w-60-(columns-1)*14)//columns)
         rows = max(1, (len(visible) + columns - 1) // columns)
