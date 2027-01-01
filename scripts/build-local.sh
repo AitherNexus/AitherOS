@@ -42,6 +42,9 @@ PY
 log "Testing application double-click associations"
 python3 "$ROOT/scripts/test-application-handler.py"
 
+log "Building bundled Aither applications as .aither packages"
+python3 "$ROOT/scripts/build-builtin-aither-apps.py" --output-dir "$ROOT/overlay/usr/local/share/aither/packages"
+
 log "Preparing the upstream C201PA build tool"
 if [[ ! -d "$BOOT2DEB_DIR/.git" ]]; then
   git clone --depth 1 https://github.com/gregordinary/boot2deb.git "$BOOT2DEB_DIR"
