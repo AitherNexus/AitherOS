@@ -102,7 +102,8 @@ with patch.dict(sys.modules, {
     "tkinter.messagebox": fake_messagebox,
     "tkinter.simpledialog": fake_simpledialog,
 }):
-    spec = importlib.util.spec_from_file_location("aither_open_file_test", HANDLER)
+    loader = importlib.machinery.SourceFileLoader("aither_open_file_test", str(HANDLER))
+    spec = importlib.util.spec_from_loader(loader.name, loader)
     require(spec is not None and spec.loader is not None, "Could not load the application handler")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
