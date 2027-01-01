@@ -19,7 +19,7 @@ fi
 
 apt-get update
 apt-get install -y --no-install-recommends \
-  xfce4 xfce4-goodies lightdm \
+  xfce4 xfce4-goodies lightdm libpam-modules \
   thunar thunar-archive-plugin file-roller \
   xfce4-terminal network-manager-gnome \
   python3-gi gir1.2-gtk-3.0 gir1.2-lightdm-1 gir1.2-webkit2-4.1 \
