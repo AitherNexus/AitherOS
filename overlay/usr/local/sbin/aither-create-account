@@ -41,17 +41,18 @@ if aither_id:
     record = account_dir / f"{username}.json"
     record.write_text(json.dumps({"aither_user_id": aither_id, "email": aither_email}, ensure_ascii=False) + "\n", encoding="utf-8")
     os.chmod(record, 0o600)
-# Make the newly created account the automatic graphical sign-in user.
-# This removes the LightDM password screen on later boots; sudo still asks for
-# the credential chosen in the first-run wizard.
+# Keep the LightDM account chooser enabled. Each local account must
+# authenticate with its own Linux password before its desktop session starts.
 lightdm_dir = pathlib.Path("/etc/lightdm/lightdm.conf.d")
 lightdm_dir.mkdir(parents=True, exist_ok=True)
 lightdm_config = lightdm_dir / "50-aither-autologin.conf"
 lightdm_config.write_text(
     "[Seat:*]\n"
-    f"autologin-user={username}\n"
-    "autologin-user-timeout=0\n"
-    "autologin-session=xfce\n",
+    "greeter-session=lightdm-gtk-greeter\n"
+    "greeter-hide-users=false\n"
+    "greeter-show-manual-login=false\n"
+    "greeter-allow-guest=false\n"
+    "user-session=xfce\n",
     encoding="utf-8",
 )
 os.chmod(lightdm_config, 0o644)
