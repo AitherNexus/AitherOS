@@ -37,6 +37,7 @@ on:
       - "apps/aither-ai/**"
       - "scripts/build-builtin-aither-apps.py"
       - "scripts/test-application-handler.py"
+      - "scripts/build-local.sh"
       - ".github/workflows/application-handler-tests.yml"
   pull_request:
     paths:
@@ -86,6 +87,9 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.x"
+
+      - name: Check build script shell syntax
+        run: bash -n scripts/build-local.sh
 
       - name: Compile Python desktop applications
         run: |
