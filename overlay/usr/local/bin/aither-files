@@ -22,7 +22,7 @@ for item in defaults:
 bookmarks.write_text("\n".join(existing) + "\n", encoding="utf-8")
 
 target = os.path.expanduser(os.sys.argv[1]) if len(os.sys.argv) > 1 else str(home)
-command = ["thunar", "--new-window", target]
+command = ["thunar", target]
 try:
     subprocess.Popen(command, start_new_session=True)
 except FileNotFoundError:
