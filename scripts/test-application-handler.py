@@ -184,3 +184,18 @@ with tempfile.TemporaryDirectory(prefix="aither-builtins-test-") as temp:
         require("bin/aither-ai" in archive.namelist(), "Built-in package is missing its entrypoint")
 print("PASS: Aither AI is built into a .aither package and launched through its installer")
 print("PASS: Aither Home includes Aither AI and background Hey Aither integration")
+
+# Verify Aither Web is a native browser with its own in-browser search UI.
+BROWSER = OVERLAY / "usr/local/bin/aither-web"
+browser_source = BROWSER.read_text(encoding="utf-8")
+ast.parse(browser_source, filename=str(BROWSER))
+require("WebKit2.WebView()" in browser_source, "Aither Web is not using its own WebKit browser view")
+require("html.duckduckgo.com/html/" in browser_source, "Aither Web custom search provider is missing")
+require("def results_document(" in browser_source, "Aither Web does not render its own search-results page")
+require("def on_decide_policy(" in browser_source and "aither-search://" in browser_source,
+        "Aither Web does not route its internal search action into its browser")
+require("Firefox" not in browser_source, "Aither Web must not launch Firefox")
+start_page = (OVERLAY / "usr/share/aither-web/start.html").read_text(encoding="utf-8")
+require("aither-search://search?q=" in start_page, "Aither Web start-page search does not use its custom search route")
+require("Search the web or enter an address" in start_page, "Aither Web start page is missing its search field")
+print("PASS: Aither Web uses its own WebKit window and renders custom web-search results")
