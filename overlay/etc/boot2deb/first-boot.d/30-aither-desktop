@@ -17,7 +17,7 @@ chmod 0755 /usr/local/bin/aither-home /usr/local/bin/aither-paint /usr/local/bin
 # bootstrap login is disabled as soon as the user creates their own account.
 printf '%s\n' '[Seat:*]' \
     'greeter-session=lightdm-gtk-greeter' \
-    'greeter-hide-users=true' \
+    'greeter-hide-users=false' \
     'greeter-show-manual-login=true' \
     'greeter-allow-guest=false' \
     'allow-guest=false' \
@@ -37,6 +37,15 @@ user-background=false
 logo=/usr/share/pixmaps/aither-login.svg
 EOF
 chmod 0644 /etc/lightdm/lightdm-gtk-greeter.conf
+
+# Show personal accounts in the chooser, but never expose the bootstrap user.
+cat > /etc/lightdm/users.conf <<'EOF'
+[UserList]
+minimum-uid=1000
+hidden-users=nobody nobody4 noaccess debian
+hidden-shells=/bin/false /usr/sbin/nologin /sbin/nologin
+EOF
+chmod 0644 /etc/lightdm/users.conf
 
 # Ensure the initial desktop account can administer the computer.
 if command -v usermod >/dev/null 2>&1; then
