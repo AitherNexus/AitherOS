@@ -118,7 +118,7 @@ packages = [
     "xserver-xorg-input-libinput",
     "openbox", "lightdm", "lightdm-gtk-greeter",
     "thunar", "thunar-archive-plugin", "file-roller", "xterm", "htop", "arandr", "x11-xserver-utils", "xinput",
-    "network-manager", "dbus-x11", "sudo", "adb",
+    "network-manager", "wpasupplicant", "wireless-regdb", "rfkill", "firmware-brcm80211", "dbus-x11", "sudo", "adb",
     "python3-gi", "gir1.2-gtk-3.0", "gir1.2-webkit2-4.1", "fonts-inter", "fonts-noto-core", "fonts-font-awesome",
     "papirus-icon-theme", "adwaita-icon-theme", "desktop-base",
     "polkitd", "pkexec", "python3-tk", "python3-qrcode",
