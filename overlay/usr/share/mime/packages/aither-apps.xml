@@ -8,7 +8,7 @@
     <comment>Windows executable</comment>
     <glob pattern="*.exe"/>
   </mime-type>
-  <mime-type type="application/vnd.android.package-archive">
+  <mime-type type="application/vnd.debian.binary-package">\n    <comment>Debian application package</comment>\n    <glob pattern="*.deb"/>\n  </mime-type>\n  <mime-type type="application/vnd.android.package-archive">
     <comment>Android application package</comment>
     <glob pattern="*.apk"/>
   </mime-type>
