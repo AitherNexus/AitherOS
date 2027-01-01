@@ -41,6 +41,22 @@ def main():
             subprocess.run(["userdel", "--remove", username], check=False)
             raise
         print(f"Created {username}.")
+    elif action == "change-credential":
+        caller = os.environ.get("SUDO_USER", "")
+        if caller not in ("", "root") and username != caller:
+            raise SystemExit("You can only change your own Aither credential here.")
+        secret = request.get("secret")
+        method = request.get("method", "password")
+        if not isinstance(secret, str) or method not in ("password", "pin"):
+            raise SystemExit("Invalid credential request.")
+        if method == "password":
+            if not 8 <= len(secret) <= 1024 or "\\n" in secret or "\\r" in secret:
+                raise SystemExit("Use a password containing 8–1024 characters.")
+        elif not re.fullmatch(r"\\d{6,12}", secret):
+            raise SystemExit("Use a PIN containing 6–12 digits.")
+        run("/usr/local/sbin/aither-authctl", "set-credential", username,
+            "--method", method)
+        print("Aither credential updated.")
     elif action == "delete":
         try:
             entry = pwd.getpwnam(username)
