@@ -12,7 +12,7 @@ done
 [ -f /etc/lightdm/lightdm.conf.d/50-aither-autologin.conf ] || fail "The Aither LightDM sign-in configuration is missing."
 chmod 0755 /usr/local/bin/aither-home /usr/local/bin/aither-paint /usr/local/bin/aither-web /usr/local/bin/aither-session /usr/local/bin/aither-settings /usr/local/bin/aither-notes /usr/local/bin/aither-power-menu /usr/local/bin/aither-keyboard-setup /usr/local/lib/lightdm/guest-account
 
-# Never silently bypass account authentication on the C201PA.
+# Use a temporary bootstrap auto-login only to reach first-run setup.
 # First boot enters the Aither welcome wizard automatically. This temporary
 # bootstrap login is disabled as soon as the user creates their own account.
 printf '%s\n' '[Seat:*]' \
