@@ -2,9 +2,11 @@
 Version=1.0
 Type=Application
 Name=Files
-Comment=Browse folders and files
-Exec=thunar
+GenericName=File Manager
+Comment=Browse, organize, preview, archive and manage files
+Exec=/usr/bin/python3 /usr/local/bin/aither-files %U
 Icon=system-file-manager
 Terminal=false
-Categories=System;FileTools;
+Categories=System;FileTools;Utility;
 StartupNotify=true
+MimeType=inode/directory;
