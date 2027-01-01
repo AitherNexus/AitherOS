@@ -10,7 +10,16 @@ for command in openbox lightdm; do
 done
 [ -f /usr/share/xsessions/aither.desktop ] || fail "The Aither desktop session file is missing."
 [ -f /etc/lightdm/lightdm.conf.d/50-aither-autologin.conf ] || fail "The Aither LightDM sign-in configuration is missing."
-chmod 0755 /usr/local/bin/aither-home /usr/local/bin/aither-paint /usr/local/bin/aither-web /usr/local/bin/aither-session /usr/local/bin/aither-settings /usr/local/bin/aither-notes /usr/local/bin/aither-power-menu /usr/local/bin/aither-keyboard-setup /usr/local/bin/aither-greeter /usr/local/lib/lightdm/guest-account
+chmod 0755 /usr/local/bin/aither-home /usr/local/bin/aither-paint /usr/local/bin/aither-web /usr/local/bin/aither-session /usr/local/bin/aither-settings /usr/local/bin/aither-notes /usr/local/bin/aither-power-menu /usr/local/bin/aither-keyboard-setup /usr/local/bin/aither-greeter /usr/local/lib/lightdm/guest-account /usr/local/sbin/aither-apply-region /usr/local/sbin/aither-create-account
+
+# The temporary autologin account has no password the owner needs to know.
+# Permit only the setup actions until the first administrator account is created.
+install -d -m 0750 /etc/sudoers.d
+cat > /etc/sudoers.d/aither-first-run <<'EOF'
+debian ALL=(root) NOPASSWD: /usr/local/sbin/aither-apply-region *, /usr/local/sbin/aither-create-account, /usr/bin/systemctl reboot
+EOF
+chmod 0440 /etc/sudoers.d/aither-first-run
+visudo -cf /etc/sudoers.d/aither-first-run >/dev/null || fail "The restricted first-run administrator policy is invalid."
 
 # Use a temporary bootstrap auto-login only to reach first-run setup.
 # First boot enters the Aither welcome wizard automatically. This temporary
