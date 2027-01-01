@@ -108,7 +108,7 @@ class AitherGreeter:
 
         self.password = Gtk.Entry()
         self.password.set_visibility(False)
-        self.password.set_placeholder_text("Password")
+        self.password.set_placeholder_text("Password or PIN")
         self.password.set_input_purpose(Gtk.InputPurpose.PASSWORD)
         self.password.connect("activate", self.on_login)
         panel.pack_start(self.password, False, False, 0)
@@ -199,7 +199,7 @@ class AitherGreeter:
         self.password.set_text("")
         self.password.show()
         self.password.grab_focus()
-        self.status.set_text("Enter your password to sign in.")
+        self.status.set_text("Enter your Aither password or PIN to sign in.")
         self.prompt_pending = False
 
     def on_account_activated(self, _flow, child):
