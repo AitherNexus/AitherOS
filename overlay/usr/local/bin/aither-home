@@ -19,6 +19,7 @@ APPS = [
     ("Notes", "NOTE", ["/usr/local/bin/aither-notes"]),
     ("Files", "FILE", ["thunar"]),
     ("Terminal", "TERM", ["xfce4-terminal"]),
+    ("Paint", "PAINT", ["/usr/local/bin/aither-paint"]),
 ]
 
 def palette():
@@ -54,6 +55,9 @@ class AitherDesktop:
         )
         self.canvas = tk.Canvas(root, highlightthickness=0, borderwidth=0)
         self.canvas.pack(fill="both", expand=True)
+        self.taskbar = tk.Frame(root, height=58, bd=0, highlightthickness=0)
+        self.taskbar.pack(side="bottom", fill="x")
+        self.taskbar.pack_propagate(False)
         self.canvas.bind("<Configure>", self.render)
         self.canvas.bind("<Button-3>", self.context_menu)
         self.canvas.bind("<Double-Button-1>", self.open_selected)
@@ -225,20 +229,175 @@ class AitherDesktop:
             c.tag_bind(f"tile-{index}", "<Button-1>",
                        lambda _e, selected=app: self.open_app(selected))
 
-        # Small dock with only the five approved applications.
-        dock_w = min(width-48, 600)
-        dock_x = (width-dock_w)//2
-        dock_y = height-76
-        self.panel(dock_x, dock_y, dock_w, 54, colors)
-        cell = dock_w//len(APPS)
-        for index, app in enumerate(APPS):
-            c.create_text(dock_x+cell*index+cell//2, dock_y+27,
-                          text=app[1], fill=colors["accent"],
-                          font=("Inter", 8, "bold"), tags=(f"dock-{index}",))
-            c.tag_bind(f"dock-{index}", "<Button-1>",
-                       lambda _e, selected=app: self.open_app(selected))
-        c.create_text(width-24, height-12, text="Ctrl + K  Search     Right-click  Desktop options",
-                      fill=colors["muted"], font=("Inter", 8), anchor="e")
+        # The taskbar is a separate native desktop surface below the wallpaper.
+        self.build_taskbar(colors)
+
+
+    def build_taskbar(self, colors):
+        for child in self.taskbar.winfo_children():
+            child.destroy()
+        self.taskbar.configure(bg=colors["glass"], highlightthickness=1,
+                               highlightbackground=colors["edge"])
+        start = tk.Button(self.taskbar, text="A", command=self.open_start_menu,
+                          font=("Inter", 17, "bold"), bg=colors["accent"],
+                          fg=colors["accent_text"], activebackground=colors["accent"],
+                          relief="flat", width=3, bd=0)
+        start.pack(side="left", padx=(8, 10), pady=7)
+        start.bind("<Enter>", lambda _e: start.configure(cursor="hand2"))
+        windows = self.get_windows()
+        self.window_buttons = []
+        for wid, title in windows[:6]:
+            button = tk.Button(self.taskbar, text=title[:20], anchor="w",
+                               command=lambda window=wid: self.activate_window(window),
+                               font=("Inter", 9), bg=colors["tile"], fg=colors["fg"],
+                               activebackground=colors["edge"], relief="flat",
+                               bd=0, padx=10)
+            button.pack(side="left", padx=3, pady=9)
+            self.window_buttons.append(button)
+        spacer = tk.Frame(self.taskbar, bg=colors["glass"])
+        spacer.pack(side="left", fill="x", expand=True)
+        quick = tk.Button(self.taskbar, text="Wi-Fi  ·  Sound  ·  Settings",
+                          command=self.open_quick_settings, font=("Inter", 9, "bold"),
+                          bg=colors["tile"], fg=colors["fg"],
+                          activebackground=colors["edge"], relief="flat", bd=0,
+                          padx=12, pady=7)
+        quick.pack(side="right", padx=(4, 8), pady=7)
+        clock = tk.Button(self.taskbar, text=datetime.now().strftime("%I:%M %p"),
+                          command=self.open_quick_settings, font=("Inter", 9),
+                          bg=colors["glass"], fg=colors["fg"],
+                          activebackground=colors["edge"], relief="flat", bd=0,
+                          padx=10, pady=7)
+        clock.pack(side="right", pady=7)
+
+    def get_windows(self):
+        try:
+            output = subprocess.check_output(["wmctrl", "-l"], text=True,
+                                             stderr=subprocess.DEVNULL, timeout=1)
+            result = []
+            for line in output.splitlines():
+                parts = line.split(None, 3)
+                if len(parts) == 4 and parts[0].startswith("0x"):
+                    title = parts[3].strip()
+                    if title and title != "Aither Desktop":
+                        result.append((parts[0], title))
+            return result
+        except Exception:
+            return []
+
+    def activate_window(self, window):
+        subprocess.Popen(["wmctrl", "-ia", window])
+
+    def open_start_menu(self):
+        if getattr(self, "start_window", None) and self.start_window.winfo_exists():
+            self.start_window.destroy()
+            self.start_window = None
+            return
+        colors = palette()
+        win = tk.Toplevel(self.root)
+        self.start_window = win
+        win.overrideredirect(True)
+        win.configure(bg=colors["glass"], highlightthickness=1,
+                      highlightbackground=colors["edge"])
+        win.geometry(f"340x430+14+{max(30,self.root.winfo_screenheight()-500)}")
+        tk.Label(win, text="Aither", font=("Inter", 19, "bold"),
+                 bg=colors["glass"], fg=colors["fg"]).pack(anchor="w", padx=18, pady=(16,2))
+        tk.Label(win, text="All apps", font=("Inter", 10),
+                 bg=colors["glass"], fg=colors["muted"]).pack(anchor="w", padx=18, pady=(0,8))
+        query = tk.StringVar()
+        search = tk.Entry(win, textvariable=query, font=("Inter", 11), relief="flat",
+                          bg=colors["tile"], fg=colors["fg"], insertbackground=colors["fg"])
+        search.pack(fill="x", padx=16, pady=(0,10), ipady=7)
+        listing = tk.Frame(win, bg=colors["glass"])
+        listing.pack(fill="both", expand=True, padx=12)
+        def populate(*_):
+            for child in listing.winfo_children(): child.destroy()
+            for app in APPS:
+                if query.get().casefold() not in app[0].casefold(): continue
+                name, short, _command = app
+                button = tk.Button(listing, text=f"   {short}      {name}",
+                                   anchor="w", font=("Inter", 10, "bold"),
+                                   bg=colors["tile"], fg=colors["fg"],
+                                   activebackground=colors["edge"], relief="flat",
+                                   command=lambda selected=app: (win.destroy(), self.open_app(selected)))
+                button.pack(fill="x", pady=3, ipady=7)
+        query.trace_add("write", populate)
+        populate()
+        search.focus_set()
+        win.bind("<Escape>", lambda _e: win.destroy())
+        tk.Button(win, text="Settings", command=lambda: (win.destroy(), self.open_app(APPS[1])),
+                  bg=colors["accent"], fg=colors["accent_text"], relief="flat").pack(
+                      fill="x", padx=14, pady=12, ipady=6)
+
+    def open_quick_settings(self):
+        if getattr(self, "quick_window", None) and self.quick_window.winfo_exists():
+            self.quick_window.destroy()
+            self.quick_window = None
+            return
+        colors = palette()
+        win = tk.Toplevel(self.root)
+        self.quick_window = win
+        win.overrideredirect(True)
+        win.configure(bg=colors["glass"], highlightthickness=1,
+                      highlightbackground=colors["edge"])
+        win.geometry(f"330x390+{max(10,self.root.winfo_screenwidth()-350)}+{max(30,self.root.winfo_screenheight()-455)}")
+        tk.Label(win, text="Quick settings", font=("Inter", 17, "bold"),
+                 bg=colors["glass"], fg=colors["fg"]).pack(anchor="w", padx=18, pady=(16,10))
+        grid = tk.Frame(win, bg=colors["glass"])
+        grid.pack(fill="x", padx=12)
+        actions = [
+            ("Wi-Fi", self.open_network_settings),
+            ("Bluetooth", lambda: self.open_tool(["blueman-manager"])),
+            ("Display", lambda: self.open_tool(["xfce4-display-settings"])),
+            ("Wallpaper", self.choose_wallpaper),
+            ("Light / Dark", self.toggle_theme),
+            ("Settings", lambda: self.open_app(APPS[1])),
+        ]
+        for i,(label,fn) in enumerate(actions):
+            tk.Button(grid,text=label,command=fn,bg=colors["tile"],fg=colors["fg"],
+                      activebackground=colors["edge"],relief="flat",
+                      font=("Inter",9,"bold"),padx=8,pady=10).grid(
+                          row=i//2,column=i%2,sticky="ew",padx=4,pady=4)
+        grid.grid_columnconfigure(0,weight=1)
+        grid.grid_columnconfigure(1,weight=1)
+        sound=tk.Frame(win,bg=colors["glass"])
+        sound.pack(fill="x",padx=18,pady=(12,4))
+        tk.Label(sound,text="Volume",bg=colors["glass"],fg=colors["fg"]).pack(anchor="w")
+        slider=tk.Scale(sound,from_=0,to=100,orient="horizontal",command=self.set_volume,
+                        bg=colors["glass"],fg=colors["fg"],highlightthickness=0)
+        slider.set(self.get_volume())
+        slider.pack(fill="x")
+        bottom=tk.Frame(win,bg=colors["glass"])
+        bottom.pack(fill="x",padx=12,pady=8)
+        tk.Button(bottom,text="Lock",command=self.lock_screen,bg=colors["tile"],fg=colors["fg"],relief="flat").pack(side="left",fill="x",expand=True,padx=3)
+        tk.Button(bottom,text="Power",command=lambda: self.power_action("poweroff"),bg=colors["tile"],fg=colors["fg"],relief="flat").pack(side="left",fill="x",expand=True,padx=3)
+        win.bind("<Escape>",lambda _e:win.destroy())
+
+    def get_volume(self):
+        try:
+            value=subprocess.check_output(["amixer","get","Master"],text=True,stderr=subprocess.DEVNULL)
+            import re
+            match=re.findall(r"\[(\d{1,3})%\]",value)
+            return int(match[-1]) if match else 50
+        except Exception:return 50
+
+    def set_volume(self,value):
+        subprocess.run(["amixer","-q","sset","Master",f"{int(float(value))}%"],
+                       stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+
+    def open_network_settings(self):
+        try: subprocess.Popen(["xfce4-terminal","--execute","nmtui"])
+        except OSError as exc: messagebox.showerror("Wi-Fi",str(exc),parent=self.root)
+
+    def toggle_theme(self):
+        CONFIG.mkdir(parents=True,exist_ok=True)
+        current=THEME_FILE.read_text(encoding="utf-8").strip() if THEME_FILE.exists() else "light"
+        THEME_FILE.write_text("dark\n" if current!="dark" else "light\n",encoding="utf-8")
+        if getattr(self,"quick_window",None) and self.quick_window.winfo_exists(): self.quick_window.destroy()
+        self.render()
+
+    def open_tool(self,command):
+        try: subprocess.Popen(command)
+        except OSError as exc: messagebox.showerror("AitherOS",str(exc),parent=self.root)
 
     def panel(self, x, y, width, height, colors):
         c = self.canvas
