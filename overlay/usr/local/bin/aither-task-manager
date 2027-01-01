@@ -3,8 +3,11 @@
 import os
 import signal
 import subprocess
+import sys
 import tkinter as tk
 from tkinter import ttk, messagebox
+sys.path.insert(0, "/usr/local/lib/aither")
+from ui_theme import apply_tk_theme
 
 BG = "#f1eef8"
 CARD = "#ffffff"
@@ -107,6 +110,7 @@ class TaskManager:
 def main():
     root = tk.Tk()
     TaskManager(root)
+    apply_tk_theme(root)
     root.mainloop()
 
 if __name__ == "__main__":
