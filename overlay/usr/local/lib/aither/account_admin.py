@@ -50,14 +50,14 @@ def main():
         if not isinstance(secret, str) or method not in ("password", "pin"):
             raise SystemExit("Invalid credential request.")
         if method == "password":
-            if not 8 <= len(secret) <= 1024 or "\\n" in secret or "\\r" in secret:
+            if not 8 <= len(secret) <= 1024 or "\n" in secret or "\r" in secret:
                 raise SystemExit("Use a password containing 8–1024 characters.")
-        elif not re.fullmatch(r"\\d{6,12}", secret):
+        elif not re.fullmatch(r"\d{6,12}", secret):
             raise SystemExit("Use a PIN containing 6–12 digits.")
         subprocess.run(
             ["/usr/local/sbin/aither-authctl", "set-credential", username,
              "--method", method],
-            input=secret + "\\n", text=True, check=True,
+            input=secret + "\n", text=True, check=True,
         )
         print("Aither credential updated.")
     elif action == "delete":
