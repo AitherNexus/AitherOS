@@ -39,6 +39,9 @@ for path in files:
 print(f"Validated {len(files)} Python source files.")
 PY
 
+log "Testing application double-click associations"
+python3 "$ROOT/scripts/test-application-handler.py"
+
 log "Preparing the upstream C201PA build tool"
 if [[ ! -d "$BOOT2DEB_DIR/.git" ]]; then
   git clone --depth 1 https://github.com/gregordinary/boot2deb.git "$BOOT2DEB_DIR"
