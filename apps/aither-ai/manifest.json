@@ -1,0 +1,7 @@
+{
+  "id": "aither-ai",
+  "name": "Aither AI",
+  "version": "1.0.0",
+  "description": "Aither AI desktop application",
+  "entrypoint": "bin/aither-ai"
+}
