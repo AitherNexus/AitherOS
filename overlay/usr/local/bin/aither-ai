@@ -1,5 +1,18 @@
 #!/usr/bin/env python3
-"""Open Aither AI in the system browser."""
-import subprocess,sys
-url="https://aitherai.pages.dev"
-subprocess.Popen(["firefox-esr","--new-window",url])
+"""Install Aither AI from its bundled .aither package, then launch it."""
+from pathlib import Path
+import subprocess
+import sys
+
+installed = Path.home() / ".local/opt/aither-ai/bin/aither-ai"
+if installed.is_file():
+    subprocess.Popen([str(installed)], cwd=str(installed.parent), start_new_session=True)
+    raise SystemExit(0)
+
+package = Path("/usr/local/share/aither/packages/aither-ai.aither")
+handler = Path("/usr/local/bin/aither-open-file")
+if not package.is_file():
+    raise SystemExit("The bundled Aither AI .aither package is missing. Rebuild or update Aither OS.")
+if not handler.is_file():
+    raise SystemExit("The Aither package installer is missing.")
+subprocess.Popen([str(handler), str(package)], start_new_session=True)
