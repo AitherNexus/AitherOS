@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""Aither Paint: a simple drawing app for AitherOS."""
+import pathlib
+import tkinter as tk
+from tkinter import colorchooser, filedialog, messagebox
+from PIL import Image, ImageDraw
+
+class Paint:
+    def __init__(self, root):
+        self.root=root
+        root.title("Aither Paint")
+        root.geometry("900x650")
+        root.minsize(560,400)
+        self.color="#302449"
+        self.size=tk.IntVar(value=5)
+        self.tool=tk.StringVar(value="Brush")
+        self.undo_stack=[]
+        self.items=[]
+        self.build()
+        self.new_canvas()
+
+    def build(self):
+        self.root.configure(bg="#f0edf8")
+        bar=tk.Frame(self.root,bg="#ffffff",padx=10,pady=9)
+        bar.pack(fill="x")
+        tk.Label(bar,text="Aither Paint",font=("Inter",16,"bold"),bg="white",fg="#302449").pack(side="left",padx=(2,16))
+        for label,fn in [("New",self.new_canvas),("Open",self.open_image),("Save",self.save_image),("Undo",self.undo),("Color",self.pick_color)]:
+            tk.Button(bar,text=label,command=fn,bg="#eee9f8",fg="#302449",relief="flat",padx=10,pady=6).pack(side="left",padx=3)
+        tools=tk.Frame(self.root,bg="#f0edf8",padx=12,pady=8)
+        tools.pack(fill="x")
+        for name in ("Brush","Eraser","Line","Rectangle","Oval"):
+            tk.Radiobutton(tools,text=name,value=name,variable=self.tool,bg="#f0edf8",fg="#302449",selectcolor="#dcd1f2").pack(side="left",padx=5)
+        tk.Label(tools,text="Size",bg="#f0edf8",fg="#302449").pack(side="left",padx=(18,4))
+        tk.Scale(tools,from_=1,to=40,orient="horizontal",variable=self.size,bg="#f0edf8",highlightthickness=0,length=130).pack(side="left")
+        self.status=tk.Label(self.root,text="Ready",anchor="w",bg="#ffffff",fg="#766d86",padx=12,pady=6)
+        self.status.pack(side="bottom",fill="x")
+        self.surface=tk.Canvas(self.root,bg="white",highlightthickness=1,highlightbackground="#d8d0e6",cursor="crosshair")
+        self.surface.pack(fill="both",expand=True,padx=12,pady=(0,10))
+        self.surface.bind("<Button-1>",self.start)
+        self.surface.bind("<B1-Motion>",self.move)
+        self.surface.bind("<ButtonRelease-1>",self.finish)
+
+    def new_canvas(self):
+        if hasattr(self,"surface"):
+            if not messagebox.askyesno("New drawing","Clear the current drawing?",parent=self.root): return
+            self.surface.delete("all")
+        self.items=[]
+        self.undo_stack=[]
+        self.image=Image.new("RGB",(1600,1100),"white")
+        self.draw=ImageDraw.Draw(self.image)
+        self.status.configure(text="New drawing")
+
+    def start(self,event):
+        self.start_xy=(event.x,event.y)
+        self.last_xy=(event.x,event.y)
+        self.preview=None
+        self.undo_stack.append(self.image.copy())
+        if self.tool.get() in ("Brush","Eraser"):
+            color="#ffffff" if self.tool.get()=="Eraser" else self.color
+            r=max(1,self.size.get()/2)
+            self.surface.create_oval(event.x-r,event.y-r,event.x+r,event.y+r,fill=color,outline=color,tags="stroke")
+            self.draw.ellipse((event.x-r,event.y-r,event.x+r,event.y+r),fill=color)
+
+    def move(self,event):
+        x,y=event.x,event.y
+        tool=self.tool.get()
+        if tool in ("Brush","Eraser"):
+            color="#ffffff" if tool=="Eraser" else self.color
+            width=self.size.get()
+            self.surface.create_line(*self.last_xy,x,y,fill=color,width=width,capstyle=tk.ROUND,smooth=True,tags="stroke")
+            self.draw.line((*self.last_xy,x,y),fill=color,width=width)
+            self.last_xy=(x,y)
+        else:
+            if self.preview: self.surface.delete(self.preview)
+            x0,y0=self.start_xy
+            opts={"fill":self.color,"width":self.size.get()}
+            if tool=="Line": self.preview=self.surface.create_line(x0,y0,x,y,**opts)
+            elif tool=="Rectangle": self.preview=self.surface.create_rectangle(x0,y0,x,y,outline=self.color,width=self.size.get())
+            else: self.preview=self.surface.create_oval(x0,y0,x,y,outline=self.color,width=self.size.get())
+
+    def finish(self,event):
+        tool=self.tool.get()
+        if tool in ("Line","Rectangle","Oval"):
+            x0,y0=self.start_xy
+            x,y=event.x,event.y
+            width=self.size.get()
+            if tool=="Line": self.draw.line((x0,y0,x,y),fill=self.color,width=width)
+            elif tool=="Rectangle": self.draw.rectangle((x0,y0,x,y),outline=self.color,width=width)
+            else: self.draw.ellipse((x0,y0,x,y),outline=self.color,width=width)
+            self.items.append(self.preview)
+        self.status.configure(text=f"{tool} • {len(self.undo_stack)} undo step(s)")
+
+    def undo(self):
+        if not self.undo_stack: return
+        self.image=self.undo_stack.pop()
+        self.draw=ImageDraw.Draw(self.image)
+        self.surface.delete("all")
+        self.surface.create_image(0,0,anchor="nw",image=None)
+        self.status.configure(text="Undo is available for image history; use Save to export the restored canvas.")
+        # Repaint the restored bitmap at the current display scale.
+        from PIL import ImageTk
+        preview=self.image.copy()
+        preview.thumbnail((max(self.surface.winfo_width(),1),max(self.surface.winfo_height(),1)))
+        self.preview_image=ImageTk.PhotoImage(preview)
+        self.surface.create_image(0,0,anchor="nw",image=self.preview_image)
+
+    def pick_color(self):
+        chosen=colorchooser.askcolor(self.color,parent=self.root)[1]
+        if chosen: self.color=chosen; self.status.configure(text=f"Brush color: {chosen}")
+
+    def save_image(self):
+        path=filedialog.asksaveasfilename(parent=self.root,defaultextension=".png",filetypes=[("PNG image","*.png"),("JPEG image","*.jpg")])
+        if not path:return
+        try:
+            self.image.save(path)
+            self.status.configure(text=f"Saved {pathlib.Path(path).name}")
+        except OSError as exc: messagebox.showerror("Save drawing",str(exc),parent=self.root)
+
+    def open_image(self):
+        path=filedialog.askopenfilename(parent=self.root,filetypes=[("Images","*.png *.jpg *.jpeg *.bmp *.gif")])
+        if not path:return
+        try:
+            self.image=Image.open(path).convert("RGB").resize((1600,1100))
+            self.draw=ImageDraw.Draw(self.image)
+            self.undo_stack=[]
+            from PIL import ImageTk
+            preview=self.image.copy()
+            preview.thumbnail((max(self.surface.winfo_width(),1),max(self.surface.winfo_height(),1)))
+            self.preview_image=ImageTk.PhotoImage(preview)
+            self.surface.delete("all")
+            self.surface.create_image(0,0,anchor="nw",image=self.preview_image)
+            self.status.configure(text=f"Opened {pathlib.Path(path).name}")
+        except Exception as exc: messagebox.showerror("Open image",str(exc),parent=self.root)
+
+def main():
+    root=tk.Tk()
+    Paint(root)
+    root.mainloop()
+
+if __name__=="__main__": main()
