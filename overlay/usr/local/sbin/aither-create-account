@@ -65,6 +65,13 @@ os.chmod(lightdm_config, 0o644)
 # Retire the temporary Debian bootstrap login now that a personal
 # administrator account exists. Keep the system account for package ownership.
 subprocess.run(["usermod", "--lock", "debian"], check=True)
+# Retain only a one-command reboot permission for the locked bootstrap account.
+# The new administrator uses their chosen Aither Identity password for sudo.
+bootstrap_policy = pathlib.Path("/etc/sudoers.d/aither-first-run")
+if bootstrap_policy.exists():
+    bootstrap_policy.write_text("debian ALL=(root) NOPASSWD: /usr/bin/systemctl reboot\\n", encoding="utf-8")
+    os.chmod(bootstrap_policy, 0o440)
+    subprocess.run(["visudo", "-cf", str(bootstrap_policy)], check=True, stdout=subprocess.DEVNULL)
 
 # Mark the newly created user's own profile as already initialized.
 user_home = pathlib.Path("/home") / username
