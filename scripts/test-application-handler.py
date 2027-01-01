@@ -300,6 +300,10 @@ require("Check for Aither OS updates" in settings_source,
         "Aither Settings is missing its dedicated Aither OS update control")
 require("Open downloads" in settings_source,
         "Aither Settings is missing its release/download action")
-require("Debian package updates" in settings_source,
-        "Debian package updates were not clearly separated from Aither OS image updates")
-print("PASS: Aither OS release metadata, trusted GitHub URLs, and Settings update controls")
+require("Debian package updates" not in settings_source,
+        "Aither Settings must not offer Debian package updates")
+require("apt-get" not in settings_source and "system_update.py" not in settings_source,
+        "Aither Settings must not invoke the Debian package updater")
+require("Check for Aither OS updates" in settings_source and "Open downloads" in settings_source,
+        "Aither OS-only update controls are missing")
+print("PASS: Aither OS release metadata, trusted GitHub URLs, and OS-only Settings updates")
