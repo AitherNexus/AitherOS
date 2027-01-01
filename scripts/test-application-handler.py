@@ -164,6 +164,9 @@ require('root.withdraw()' in VOICE_SOURCE and 'self.ui(self.root.deiconify)' in 
         "Hey Aither background wake behavior is not configured")
 require((OVERLAY / "etc/xdg/autostart/aither-voice.desktop").is_file(),
         "Hey Aither autostart entry is missing")
+SESSION_SOURCE = (OVERLAY / "usr/local/bin/aither-session").read_text(encoding="utf-8")
+require("/usr/local/bin/aither-voice --wake" in SESSION_SOURCE,
+        "Aither desktop session does not start the Hey Aither listener")
 
 builder_path = ROOT / "scripts/build-builtin-aither-apps.py"
 builder_spec = importlib.util.spec_from_file_location("aither_builtin_builder", builder_path)
