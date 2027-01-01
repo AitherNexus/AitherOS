@@ -125,6 +125,8 @@ if "TRY_PASSWORD_FILE" in build_script or "openssl passwd" in build_script:
     raise AssertionError("The image builder must not create a user-supplied bootstrap password")
 if 'boot2deb --root "$BOOT2DEB_DIR" try "$RECIPE" --timeout 1800' not in build_script:
     raise AssertionError("QEMU must use boot2deb's per-image generated test credential")
+if "first_boot_password_expire = false" not in build_script:
+    raise AssertionError("The hidden bootstrap account must not expire before the setup wizard can provision the administrator")
 if '["sudo","-n","/usr/local/sbin/aither-apply-region",code,selected]' not in first_run_source:
     raise AssertionError("Region setup must use the restricted bootstrap permission")
 if '["sudo","-n","/usr/local/sbin/aither-create-account"]' not in first_run_source:
