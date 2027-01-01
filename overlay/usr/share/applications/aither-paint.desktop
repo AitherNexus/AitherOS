@@ -2,8 +2,8 @@
 Version=1.0
 Type=Application
 Name=Paint
-Comment=Draw and edit pictures
-Exec=mtpaint
+Comment=Draw and edit pictures with Aither Paint
+Exec=/usr/local/bin/aither-paint
 Icon=applications-graphics
 Terminal=false
 Categories=Graphics;
