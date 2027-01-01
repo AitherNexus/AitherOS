@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""A small native Aither power menu."""
+import subprocess
+import tkinter as tk
+from tkinter import messagebox
+
+def run(action, root):
+    if not messagebox.askyesno("AitherOS", f"Are you sure you want to {action} the computer?", parent=root):
+        return
+    try:
+        subprocess.Popen(["pkexec", "systemctl", action])
+        root.destroy()
+    except OSError as exc:
+        messagebox.showerror("AitherOS", str(exc), parent=root)
+
+def main():
+    root = tk.Tk()
+    root.title("Aither Power")
+    root.configure(bg="#f7f4ff")
+    root.resizable(False, False)
+    root.attributes("-topmost", True)
+    width, height = 360, 270
+    root.update_idletasks()
+    x = (root.winfo_screenwidth() - width) // 2
+    y = (root.winfo_screenheight() - height) // 2
+    root.geometry(f"{width}x{height}+{x}+{y}")
+    tk.Label(root, text="Power", font=("Inter", 22, "bold"),
+             bg="#f7f4ff", fg="#2b2340").pack(anchor="w", padx=24, pady=(22, 4))
+    tk.Label(root, text="What would you like to do?",
+             font=("Inter", 10), bg="#f7f4ff", fg="#776e89").pack(anchor="w", padx=24, pady=(0, 12))
+    for label, action in [("Sleep", "suspend"), ("Restart", "reboot"), ("Shut down", "poweroff")]:
+        tk.Button(root, text=label, command=lambda a=action: run(a, root),
+                  bg="#eee8fb", fg="#2b2340", relief="flat",
+                  font=("Inter", 10, "bold"), padx=14, pady=8).pack(fill="x", padx=24, pady=4)
+    tk.Button(root, text="Cancel", command=root.destroy,
+              bg="#7956d8", fg="white", relief="flat",
+              font=("Inter", 10, "bold"), padx=14, pady=8).pack(fill="x", padx=24, pady=(8, 16))
+    root.mainloop()
+
+if __name__ == "__main__":
+    main()
