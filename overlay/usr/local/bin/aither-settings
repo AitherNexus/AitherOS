@@ -5,6 +5,7 @@ import os
 import pathlib
 import pwd
 import re
+import sys
 import subprocess
 import threading
 import webbrowser
@@ -139,6 +140,7 @@ class Settings:
         actions = tk.Frame(account_box, bg=CARD)
         actions.pack(fill="x", padx=14, pady=(2, 12))
         self.button(actions, "Add new account", self.add_account).pack(side="left", padx=(0, 8))
+        self.button(actions, "Change my password / PIN", self.change_credential, secondary=True).pack(side="left", padx=(0, 8))
         self.button(actions, "Remove selected", self.remove_account,
                     secondary=True).pack(side="left", padx=(0, 8))
         self.button(actions, "Switch user", self.switch_user,
@@ -304,6 +306,62 @@ class Settings:
                 parent=self.root,
             )
             self.refresh_accounts()
+
+    def change_credential(self):
+        username = os.environ.get("USER", "")
+        if not re.fullmatch(r"[a-z_][a-z0-9_-]{0,30}", username):
+            messagebox.showerror("Aither Identity", "Could not identify the signed-in account.", parent=self.root)
+            return
+        use_pin = messagebox.askyesno(
+            "Aither Identity", "Would you like to use a numeric PIN instead of a password?",
+            parent=self.root,
+        )
+        if use_pin:
+            secret = simpledialog.askstring(
+                "Change PIN", "Enter a new PIN (6–12 digits):",
+                show="*", parent=self.root,
+            )
+            method = "pin"
+            valid = bool(secret and re.fullmatch(r"\\d{6,12}", secret))
+            mismatch_message = "Your PIN must contain 6–12 digits."
+        else:
+            secret = simpledialog.askstring(
+                "Change password", "Enter a new password (8–1024 characters):",
+                show="*", parent=self.root,
+            )
+            method = "password"
+            valid = bool(secret and 8 <= len(secret) <= 1024 and "\\n" not in secret and "\\r" not in secret)
+            mismatch_message = "Your password must contain 8–1024 characters and no line breaks."
+        if secret is None:
+            return
+        if not valid:
+            messagebox.showerror("Aither Identity", mismatch_message, parent=self.root)
+            return
+        confirmation = simpledialog.askstring(
+            "Confirm credential", "Enter it again to confirm:",
+            show="*", parent=self.root,
+        )
+        if confirmation is None:
+            return
+        if confirmation != secret:
+            messagebox.showerror("Aither Identity", "The entries did not match.", parent=self.root)
+            return
+        result = run_privileged(self.root, "account_admin.py", {
+            "action": "change-credential", "username": username,
+            "secret": secret, "method": method,
+        })
+        if result is None:
+            return
+        if result.returncode:
+            messagebox.showerror(
+                "Aither Identity", result.stderr.strip() or result.stdout.strip(),
+                parent=self.root,
+            )
+        else:
+            messagebox.showinfo(
+                "Aither Identity", "Your Aither sign-in credential has been updated.",
+                parent=self.root,
+            )
 
     def remove_account(self):
         selected = self.account_list.curselection()
