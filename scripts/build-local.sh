@@ -68,10 +68,16 @@ git -C "$BOOT2DEB_DIR" restore --source=HEAD -- base.toml boot-methods/depthchar
 # high-entropy generated password valid for boot automation; it is never shown to
 # the owner, and the account is locked when the first administrator is created.
 python3 - "$BOOT2DEB_DIR/base.toml" <<'PYBOOTPW'
-import pathlib, re, sys
+import pathlib, sys
 path = pathlib.Path(sys.argv[1])
-text = path.read_text(encoding="utf-8")
-updated, count = re.subn(r'(?m)^first_boot_password_expire\\s*=\\s*(?:true|false)\\s*
+lines = path.read_text(encoding="utf-8").splitlines()
+matches = [i for i, line in enumerate(lines) if line.strip().startswith("first_boot_password_expire =")]
+if len(matches) != 1:
+    raise SystemExit("Could not configure the temporary bootstrap credential policy.")
+lines[matches[0]] = "first_boot_password_expire = false"
+path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+PYBOOTPW
+
 # Add quiet graphical boot arguments to the upstream depthcharge boot-method layer.
 # Keep the stock 16 MiB C201 profile; never use the libreboot-only profile.
 python3 - "$BOOT2DEB_DIR/boot-methods/depthcharge.toml" <<'PYBOOT'
