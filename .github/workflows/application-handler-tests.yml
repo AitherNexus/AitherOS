@@ -72,6 +72,8 @@ jobs:
           python -m py_compile overlay/usr/local/bin/aither-settings
           python -m py_compile overlay/usr/local/sbin/aither-create-account
           python -m py_compile overlay/usr/local/lib/aither/account_admin.py
+          python -m py_compile overlay/usr/local/share/aither/first-run.py
+          sh -n overlay/etc/boot2deb/first-boot.d/30-aither-desktop
           python -m py_compile overlay/usr/local/lib/aither/update_check.py
 
       - name: Validate handlers, packages, Aither AI, voice, and browser
