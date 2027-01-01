@@ -72,7 +72,7 @@ python3 - "$BOOT2DEB_DIR/boot-methods/depthcharge.toml" <<'PYBOOT'
 import pathlib, re, sys
 path = pathlib.Path(sys.argv[1])
 text = path.read_text(encoding="utf-8")
-match = re.search(r'(?m)^cmdline\\s*=\\s*"([^"]*)"\\s*
+match = re.search(r'(?m)^cmdline\s*=\s*"([^"]*)"\s*
 
 # Automatic local login uses this account password only for sudo/admin checks.
 # The password itself is never written to the repository or build log; only its
