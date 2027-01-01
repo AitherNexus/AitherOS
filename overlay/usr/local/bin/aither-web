@@ -5,6 +5,7 @@ import json
 import os
 from html.parser import HTMLParser
 import pathlib
+import subprocess
 import threading
 import urllib.parse
 import urllib.request
@@ -231,6 +232,7 @@ class AitherWeb(Gtk.Window):
         view.connect("notify::title", self.on_title_changed)
         view.connect("notify::estimated-load-progress", self.on_load_progress)
         view.connect("create", self.on_create_view)
+        view.connect("decide-policy", self.on_decide_policy)
         settings = view.get_settings()
         settings.set_enable_javascript(True)
         settings.set_enable_javascript_can_open_windows_automatically(False)
@@ -276,6 +278,35 @@ class AitherWeb(Gtk.Window):
             return None
         children = page.get_children()
         return children[0] if children else None
+
+    def on_decide_policy(self, view, decision, decision_type):
+        if decision_type != WebKit2.PolicyDecisionType.NAVIGATION_ACTION:
+            return False
+        try:
+            uri = decision.get_navigation_action().get_request().get_uri() or ""
+            if not uri.lower().startswith("aither://"):
+                return False
+            decision.ignore()
+            parsed = urllib.parse.urlsplit(uri)
+            host = (parsed.hostname or "").lower()
+            query = urllib.parse.parse_qs(parsed.query)
+            if host == "search":
+                term = query.get("q", [""])[0].strip()
+                if term:
+                    self.search(term, view)
+            elif host == "open":
+                target = query.get("url", [""])[0].strip()
+                target_parts = urllib.parse.urlsplit(target)
+                if target_parts.scheme in ("http", "https") and target_parts.hostname:
+                    view.load_uri(target)
+            elif host in ("home", "web"):
+                view.load_uri(START_PAGE)
+            else:
+                subprocess.Popen(["/usr/local/bin/aither-url", uri], close_fds=True)
+            return True
+        except (AttributeError, OSError, ValueError):
+            decision.ignore()
+            return True
 
     def on_create_view(self, _view, _navigation_action):
         return self.add_tab()
@@ -534,6 +565,9 @@ class AitherWeb(Gtk.Window):
         if not value:
             return
         parsed = urllib.parse.urlparse(value)
+        if parsed.scheme == "aither":
+            self.handle_aither_address(value)
+            return
         if parsed.scheme in ("http", "https"):
             uri = value
         elif " " not in value and "." in value and not value.startswith((".", "/")):
@@ -544,6 +578,25 @@ class AitherWeb(Gtk.Window):
         view = self.current_view()
         if view:
             view.load_uri(uri)
+
+    def handle_aither_address(self, value):
+        parsed = urllib.parse.urlsplit(value)
+        host = (parsed.hostname or "").lower()
+        query = urllib.parse.parse_qs(parsed.query)
+        view = self.current_view()
+        if host == "search":
+            term = query.get("q", [""])[0].strip()
+            if term:
+                self.search(term, view)
+        elif host == "open":
+            target = query.get("url", [""])[0].strip()
+            parts = urllib.parse.urlsplit(target)
+            if view and parts.scheme in ("http", "https") and parts.hostname:
+                view.load_uri(target)
+        elif host in ("home", "web"):
+            self.go_home()
+        else:
+            subprocess.Popen(["/usr/local/bin/aither-url", value], close_fds=True)
 
     def go_back(self):
         view = self.current_view()
@@ -569,6 +622,9 @@ class AitherWeb(Gtk.Window):
 def main():
     import sys
 
+    if len(sys.argv) > 1 and urllib.parse.urlsplit(sys.argv[1].strip()).scheme == "aither":
+        subprocess.Popen(["/usr/local/bin/aither-url", sys.argv[1].strip()], close_fds=True)
+        return
     browser = AitherWeb()
     if len(sys.argv) > 1:
         target = sys.argv[1].strip()
