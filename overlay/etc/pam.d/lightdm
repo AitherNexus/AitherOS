@@ -1,0 +1,10 @@
+# Aither Identity owns LightDM password authentication.
+# Linux account records provide UID, groups, home and session metadata only.
+auth    requisite pam_exec.so expose_authtok quiet /usr/local/libexec/aither-pam-auth
+auth    required  pam_deny.so
+
+# Retain Linux account expiry checks and standard session setup, not Unix
+# password verification. Aither credentials are not stored in /etc/shadow.
+account include common-account
+password include common-password
+session include common-session
