@@ -195,6 +195,8 @@ require("def results_document(" in browser_source, "Aither Web does not render i
 require("def on_decide_policy(" in browser_source and "aither-search://" in browser_source,
         "Aither Web does not route its internal search action into its browser")
 require("Firefox" not in browser_source, "Aither Web must not launch Firefox")
+require("if len(sys.argv) > 1:" in browser_source and "browser.current_view().load_uri(target)" in browser_source,
+        "Aither Web does not handle URLs opened by other desktop applications")
 start_page = (OVERLAY / "usr/share/aither-web/start.html").read_text(encoding="utf-8")
 require("aither-search://search?q=" in start_page, "Aither Web start-page search does not use its custom search route")
 require("Search the web or enter an address" in start_page, "Aither Web start page is missing its search field")
