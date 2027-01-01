@@ -35,4 +35,8 @@ helper = (root / "overlay/usr/local/libexec/aither-pam-auth").read_text()
 assert "PAM_USER" in helper and "verify_credential" in helper
 account = (root / "overlay/usr/local/sbin/aither-create-account").read_text()
 assert "aither-authctl" in account and "chpasswd" not in account and '"--password", "!"' in account
-print("PASS: Aither Identity scrypt password/PIN credentials, locked store, and PAM-only authentication")
+settings_accounts = (root / "overlay/usr/local/lib/aither/account_admin.py").read_text()
+assert "aither-authctl" in settings_accounts and "chpasswd" not in settings_accounts
+assert '"--password", "!"' in settings_accounts
+assert 'aither-authctl", "disable"' in settings_accounts
+print("PASS: Aither Identity scrypt password/PIN credentials, locked store, PAM-only authentication, and Settings account provisioning")
