@@ -76,6 +76,17 @@ def open_file(path, root):
         install_aither_package(path, root)
         return
 
+    if suffix in (".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff", ".webp"):
+        viewer = shutil.which("ristretto")
+        if not viewer:
+            messagebox.showerror(
+                "Photos", "Aither Photos is not installed. Reinstall the desktop image-viewer package.",
+                parent=root,
+            )
+            return
+        subprocess.Popen([viewer, str(path)], cwd=str(path.parent), start_new_session=True)
+        return
+
     if suffix == ".apk":
         if not shutil.which("adb"):
             messagebox.showinfo(
