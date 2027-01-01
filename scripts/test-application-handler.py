@@ -306,4 +306,40 @@ require("apt-get" not in settings_source and "system_update.py" not in settings_
         "Aither Settings must not invoke the Debian package updater")
 require("Check for Aither OS updates" in settings_source and "Open downloads" in settings_source,
         "Aither OS-only update controls are missing")
+
+# Verify first-boot enters Aither setup and then switches to the Aither-branded
+# local-account greeter instead of leaving the Debian bootstrap login active.
+FIRST_BOOT = OVERLAY / "etc/boot2deb/first-boot.d/30-aither-desktop"
+CREATE_ACCOUNT = OVERLAY / "usr/local/sbin/aither-create-account"
+ACCOUNT_ADMIN = OVERLAY / "usr/local/lib/aither/account_admin.py"
+GREETER_BRANDING = OVERLAY / "etc/lightdm/lightdm-gtk-greeter.conf"
+LOGIN_LOGO = OVERLAY / "usr/share/pixmaps/aither-login.svg"
+first_boot_source = FIRST_BOOT.read_text(encoding="utf-8")
+create_account_source = CREATE_ACCOUNT.read_text(encoding="utf-8")
+account_admin_source = ACCOUNT_ADMIN.read_text(encoding="utf-8")
+ast.parse(create_account_source, filename=str(CREATE_ACCOUNT))
+ast.parse(account_admin_source, filename=str(ACCOUNT_ADMIN))
+require("'autologin-user=debian'" in first_boot_source,
+        "First boot must temporarily sign in to launch Aither setup")
+require("'autologin-session=aither'" in first_boot_source,
+        "Bootstrap login must start the Aither session")
+require("lightdm-gtk-greeter.conf" in first_boot_source,
+        "First boot does not install Aither greeter branding")
+require(GREETER_BRANDING.is_file() and LOGIN_LOGO.is_file(),
+        "Aither-branded LightDM greeter assets are missing")
+greeter_config = GREETER_BRANDING.read_text(encoding="utf-8")
+require("background=#211735" in greeter_config and "logo=/usr/share/pixmaps/aither-login.svg" in greeter_config,
+        "LightDM greeter does not use Aither branding")
+require('"autologin-user=debian"' not in create_account_source,
+        "Personal account setup must disable bootstrap auto-login")
+require('"user-session=aither\\n"' in create_account_source,
+        "Personal account setup must select the Aither session")
+require('["usermod", "--lock", "debian"]' in create_account_source,
+        "Personal account setup must lock the temporary Debian bootstrap account")
+require('"greeter-show-manual-login=true\\n"' in create_account_source,
+        "Aither login screen must allow entering a local username")
+require('entry.pw_name not in ("nobody", "debian")' in settings_source,
+        "Aither Settings must not list the retired Debian bootstrap account")
+print("PASS: first-run bootstrap, Aither-branded login, personal account activation, and Debian account retirement")
+
 print("PASS: Aither OS release metadata, trusted GitHub URLs, and OS-only Settings updates")
