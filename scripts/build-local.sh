@@ -144,8 +144,7 @@ packages = [
     "papirus-icon-theme", "adwaita-icon-theme", "desktop-base",
     "polkitd", "pkexec", "python3-tk", "python3-qrcode",
     "python3-pil", "iso-codes", "tzdata",
-    "pocketsphinx", "pocketsphinx-en-us", "alsa-utils", "sox",
-    "libsox-fmt-all", "espeak-ng", "brightnessctl", "xdotool", "rofi", "xbindkeys", "wmctrl",
+    "alsa-utils", "brightnessctl", "xdotool", "rofi", "xbindkeys", "wmctrl",
 ]
 match = re.search(r"(?m)^packages\s*=\s*\[", text)
 if not match:
@@ -168,7 +167,6 @@ sh -n "$ROOT/overlay/etc/boot2deb/first-boot.d/30-aither-desktop"
 test -f "$ROOT/overlay/etc/lightdm/lightdm.conf.d/50-aither-autologin.conf" || fail "LightDM automatic-login configuration is missing."
 test -f "$ROOT/overlay/usr/share/xsessions/aither.desktop" || fail "The Aither desktop session entry is missing."
 test -f "$ROOT/overlay/usr/local/bin/aither-session" || fail "The Aither desktop session launcher is missing."
-test -f "$ROOT/overlay/etc/xdg/autostart/aither-voice.desktop" || fail "Aither Voice autostart entry is missing."
 test -f "$ROOT/overlay/etc/xdg/autostart/aither-keyboard.desktop" || fail "Aither keyboard autostart entry is missing."
 test -f "$ROOT/overlay/usr/local/bin/aither-keyboard-setup" || fail "Aither keyboard shortcut setup is missing."
 test -f "$ROOT/overlay/usr/local/bin/aither-open-file" || fail "Aither package handler is missing."
