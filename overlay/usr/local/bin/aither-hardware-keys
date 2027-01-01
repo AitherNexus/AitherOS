@@ -48,12 +48,21 @@ def audio(action, value=None):
         raise RuntimeError((result.stderr or result.stdout).strip() or "ALSA rejected the audio command.")
     return 0
 
-def brightness(action):
+def brightness(action, value=None):
     try:
+        if action == "get":
+            result = run(["brightnessctl", "-m"])
+            fields = result.stdout.strip().split(",")
+            if result.returncode or len(fields) < 5:
+                raise RuntimeError("No adjustable backlight was found.")
+            print(max(5, min(100, int(fields[4].rstrip("%")))))
+            return
         if action == "up":
             args = ["brightnessctl", "set", "5%+"]
         elif action == "down":
             args = ["brightnessctl", "set", "5%-"]
+        elif action == "set":
+            args = ["brightnessctl", "set", f"{max(5, min(100, int(float(value))))}%"]
         else:
             raise RuntimeError("Unsupported brightness action.")
         result = run(args)
@@ -78,6 +87,8 @@ def main():
         else: raise SystemExit("Unknown volume action.")
     elif action == "brightness-up": brightness("up")
     elif action == "brightness-down": brightness("down")
+    elif action == "brightness-set": brightness("set", sys.argv[2])
+    elif action == "brightness-get": brightness("get")
     else: raise SystemExit("Unknown hardware-key action.")
 
 if __name__ == "__main__":
