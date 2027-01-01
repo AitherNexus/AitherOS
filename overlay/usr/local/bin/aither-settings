@@ -6,7 +6,6 @@ import pathlib
 import pwd
 import re
 import subprocess
-import tempfile
 import threading
 import webbrowser
 import tkinter as tk
@@ -166,19 +165,6 @@ class Settings:
         )
         self.os_release_button.pack(side="left")
         self.latest_release_page = RELEASES_URL
-
-        updates = self.card(
-            shell, "Debian package updates",
-            "Refresh the configured Debian repositories and install available security and software package updates.",
-        )
-        self.update_status = tk.Label(
-            updates, text="Updates have not been checked yet.",
-            font=("Inter", 9), bg=CARD, fg=MUTED,
-        )
-        self.update_status.pack(anchor="w", padx=14, pady=(9, 4))
-        self.update_button = self.button(updates, "Check for updates",
-                                         self.start_update)
-        self.update_button.pack(anchor="w", padx=14, pady=(5, 12))
 
         browser = self.card(shell, "Browser", "Browse with the custom Aither Web browser.")
         self.button(browser, "Open Aither Web",
@@ -403,59 +389,6 @@ class Settings:
                 f"Could not open the release page: {exc}",
                 parent=self.root,
             )
-
-    def start_update(self):
-        if not messagebox.askyesno(
-            "System updates",
-            "Aither OS will refresh package lists and install available Debian updates. Continue?",
-            parent=self.root,
-        ):
-            return
-        password = simpledialog.askstring(
-            "Administrator authentication", "Enter your account password to install updates:",
-            show="*", parent=self.root,
-        )
-        if password is None:
-            return
-        self.update_button.configure(state="disabled")
-        self.update_status.configure(text="Installing updates… please wait.")
-        command = ["sudo", "-S", "-p", "", "python3", f"{LIB}/system_update.py"]
-        try:
-            self.update_log = tempfile.NamedTemporaryFile(
-                prefix="aither-update-", suffix=".log", delete=False
-            )
-            self.update_log_path = self.update_log.name
-            self.update_process = subprocess.Popen(
-                command, stdin=subprocess.PIPE, stdout=self.update_log,
-                stderr=subprocess.STDOUT, text=True,
-            )
-            self.update_process.stdin.write(password + "\n")
-            self.update_process.stdin.close()
-            self.update_log.close()
-            self.root.after(1000, self.poll_update)
-        except OSError as exc:
-            self.update_button.configure(state="normal")
-            self.update_status.configure(text="Could not start the updater.")
-            messagebox.showerror("System updates", str(exc), parent=self.root)
-
-    def poll_update(self):
-        code = self.update_process.poll()
-        if code is None:
-            self.root.after(1000, self.poll_update)
-            return
-        try:
-            with open(self.update_log_path, encoding="utf-8", errors="replace") as log:
-                output = log.read().strip()
-            os.unlink(self.update_log_path)
-        except OSError:
-            output = ""
-        self.update_button.configure(state="normal")
-        if code == 0:
-            self.update_status.configure(text="Your installed system packages are up to date.")
-            messagebox.showinfo("System updates", output[-2500:] or "Update completed.", parent=self.root)
-        else:
-            self.update_status.configure(text="The update did not complete.")
-            messagebox.showerror("System updates", output[-3500:] or "Update failed.", parent=self.root)
 
     def open_tool(self, command):
         try:
