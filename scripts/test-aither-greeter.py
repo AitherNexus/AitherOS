@@ -32,7 +32,7 @@ if "Name=Aither Login" not in desktop or "Exec=/usr/local/bin/aither-greeter" no
 installer = (root / "overlay/usr/local/sbin/aither-install-desktop").read_text(encoding="utf-8")
 if "gir1.2-lightdm-1" not in installer:
     raise AssertionError("Installer does not install the LightDM Python API")
-if "lightdm-gtk-greeter" not in installer:
-    raise AssertionError("GTK greeter package removal must be handled explicitly")
+if "lightdm-gtk-greeter" in installer:
+    raise AssertionError("Installer must not install the Debian GTK greeter")
 
 print("PASS: native Aither Login syntax, LightDM authentication, account selection, and session launch")
