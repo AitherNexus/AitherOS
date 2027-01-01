@@ -31,15 +31,7 @@ jobs:
         run: python3 scripts/test-application-handler.py
 
       - name: Build using the shared local/CI script
-        env:
-          AITHER_OS_PASSWORD: ${{ secrets.AITHER_OS_PASSWORD }}
-        run: |
-          set -euo pipefail
-          if [ -z "${AITHER_OS_PASSWORD:-}" ]; then
-            echo "ERROR: Configure the AITHER_OS_PASSWORD repository secret before running this workflow."
-            exit 1
-          fi
-          bash scripts/build-local.sh
+        run: bash scripts/build-local.sh
 
       - name: Upload image and build verification files
         uses: actions/upload-artifact@v4
