@@ -283,8 +283,11 @@ class Settings:
         )
         if new_password is None:
             return
-        if len(new_password) < 8:
-            messagebox.showerror("Add account", "Use at least 8 characters.", parent=self.root)
+        if not 8 <= len(new_password) <= 1024 or "\\n" in new_password or "\\r" in new_password:
+            messagebox.showerror(
+                "Add account", "Use 8–1024 characters without line breaks.",
+                parent=self.root,
+            )
             return
         admin = messagebox.askyesno(
             "Account permissions", "Should this account be an administrator?",
