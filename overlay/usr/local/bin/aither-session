@@ -9,8 +9,10 @@ if [[ "$THEME" == "dark" ]]; then export GTK_THEME=Adwaita-dark; else export GTK
 mkdir -p "$HOME/.config/aither"
 openbox --replace &
 WM_PID=$!
+VOICE_PID=""
 cleanup() {
   pkill -x xbindkeys 2>/dev/null || true
+  if [[ -n "$VOICE_PID" ]]; then kill "$VOICE_PID" 2>/dev/null || true; fi
   kill "$WM_PID" 2>/dev/null || true
 }
 trap cleanup EXIT INT TERM
@@ -21,6 +23,12 @@ if [[ ! -f "$HOME/.config/aither/first-run-complete" ]] && [[ -f /usr/local/shar
 fi
 if [[ -x /usr/local/bin/aither-keyboard-setup ]]; then
   /usr/local/bin/aither-keyboard-setup >/tmp/aither-keyboard-setup.log 2>&1 || true
+fi
+# Openbox does not run XDG autostart entries by itself, so start the hidden
+# wake-word listener explicitly in this session.
+if [[ -x /usr/local/bin/aither-voice ]]; then
+  /usr/local/bin/aither-voice --wake >/tmp/aither-voice.log 2>&1 &
+  VOICE_PID=$!
 fi
 /usr/local/bin/aither-home
 cleanup
