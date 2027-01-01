@@ -163,7 +163,7 @@ class AitherWeb(Gtk.Window):
         self.history_file = self.profile / "history.json"
         self.download_dir = pathlib.Path.home() / "Downloads"
         self.download_dir.mkdir(parents=True, exist_ok=True)
-        self.context = WebKit2.WebContext.new()
+        self.context = WebKit2.WebContext.get_default()
         self.context.connect("download-started", self.on_download_started)
         self.provider = Gtk.CssProvider()
         self.provider.load_from_data(load_theme().encode("utf-8"))
@@ -223,10 +223,9 @@ class AitherWeb(Gtk.Window):
         self.show_all()
 
     def make_view(self):
-        manager = WebKit2.UserContentManager()
-        manager.register_script_message_handler("aitherSearch")
         view = WebKit2.WebView.new_with_context(self.context)
-        view.set_user_content_manager(manager)
+        manager = view.get_user_content_manager()
+        manager.register_script_message_handler("aitherSearch")
         view.connect("script-message-received::aitherSearch", self.on_search_message)
         view.connect("load-changed", self.on_load_changed)
         view.connect("notify::title", self.on_title_changed)
