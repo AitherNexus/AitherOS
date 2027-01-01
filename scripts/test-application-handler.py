@@ -189,13 +189,13 @@ app_names = {item[0] for item in app_catalogue}
 expected_apps = {
     "Aither AI", "Aither Web", "Settings", "Notes", "Files", "Terminal",
     "Paint", "Clock", "Calculator", "Calendar", "Photos", "Screenshots",
-    "Text Editor", "PDF Reader", "Media Player", "Task Manager", "Documents", "Spreadsheets",
+    "Text Editor", "PDF Reader", "Media Player", "Task Manager", "Documents", "Spreadsheets", "Mail",
     "Power Manager", "Bluetooth Manager", "Archive Manager",
 }
 require(app_names == expected_apps,
         f"Aither Home app catalogue differs from the supported app set: {sorted(app_names ^ expected_apps)}")
 package_for_command = {
-    "abiword": "abiword", "gnumeric": "gnumeric",
+    "abiword": "abiword", "gnumeric": "gnumeric", "claws-mail": "claws-mail",
     "thunar": "thunar", "xterm": "xterm", "galculator": "galculator",
     "orage": "orage", "ristretto": "ristretto",
     "xfce4-screenshooter": "xfce4-screenshooter", "mousepad": "mousepad",
@@ -228,7 +228,7 @@ require(files_entry["Desktop Entry"].get("Name") == "Files",
         "File manager application title must be Files")
 require(files_entry["Desktop Entry"].get("Exec") == "/usr/bin/python3 /usr/local/bin/aither-files %U",
         "Files desktop entry must use the Aither Files launcher")
-require('["thunar", "--new-window", target]' in files_launcher.read_text(encoding="utf-8"),
+require('["thunar", target]' in files_launcher.read_text(encoding="utf-8"),
         "Aither Files must launch the full Thunar file manager")
 print("PASS: Files has its own title, launcher, and full file-manager backend")
 
