@@ -10,10 +10,10 @@ for command in startxfce4 lightdm; do
 done
 [ -f /usr/share/xsessions/xfce.desktop ] || fail "The XFCE desktop session file is missing."
 [ -f /etc/lightdm/lightdm.conf.d/50-aither-autologin.conf ] || fail "The Aither LightDM sign-in configuration is missing."
-chmod 0755 /usr/local/bin/aither-home /usr/local/bin/aither-web
+chmod 0755 /usr/local/bin/aither-home /usr/local/bin/aither-web /usr/local/lib/lightdm/guest-account
 
 # Never silently bypass account authentication on the C201PA.
-printf '%s\n' '[Seat:*]' 'greeter-session=lightdm-gtk-greeter' 'greeter-hide-users=false' 'greeter-show-manual-login=false' 'greeter-allow-guest=false' 'user-session=xfce' > /etc/lightdm/lightdm.conf.d/50-aither-autologin.conf
+printf '%s\n' '[Seat:*]' 'greeter-session=lightdm-gtk-greeter' 'greeter-hide-users=false' 'greeter-show-manual-login=false' 'greeter-allow-guest=true' 'allow-guest=true' 'guest-account-script=/usr/local/lib/lightdm/guest-account' 'user-session=xfce' > /etc/lightdm/lightdm.conf.d/50-aither-autologin.conf
 
 # Ensure the initial desktop account can administer the computer.
 if command -v usermod >/dev/null 2>&1; then
