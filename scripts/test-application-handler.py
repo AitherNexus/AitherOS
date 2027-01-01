@@ -189,12 +189,13 @@ app_names = {item[0] for item in app_catalogue}
 expected_apps = {
     "Aither AI", "Aither Web", "Settings", "Notes", "Files", "Terminal",
     "Paint", "Clock", "Calculator", "Calendar", "Photos", "Screenshots",
-    "Text Editor", "PDF Reader", "Media Player", "Task Manager",
+    "Text Editor", "PDF Reader", "Media Player", "Task Manager", "Documents", "Spreadsheets",
     "Power Manager", "Bluetooth Manager", "Archive Manager",
 }
 require(app_names == expected_apps,
         f"Aither Home app catalogue differs from the supported app set: {sorted(app_names ^ expected_apps)}")
 package_for_command = {
+    "abiword": "abiword", "gnumeric": "gnumeric",
     "thunar": "thunar", "xterm": "xterm", "galculator": "galculator",
     "orage": "orage", "ristretto": "ristretto",
     "xfce4-screenshooter": "xfce4-screenshooter", "mousepad": "mousepad",
@@ -216,6 +217,29 @@ for app_name, _short, command in app_catalogue:
         require(package_name is not None, f"{app_name} has no declared runtime package for {executable}")
         require(f'"{package_name}"' in build_source,
                 f"{app_name} runtime package {package_name} is missing from the image")
+# Files must use the branded launcher and retain Thunar's full file operations.
+files_launcher = OVERLAY / "usr/local/bin/aither-files"
+require(files_launcher.is_file(), "Aither Files launcher is missing")
+ast.parse(files_launcher.read_text(encoding="utf-8"), filename="aither-files")
+files_entry = configparser.ConfigParser(interpolation=None, strict=False)
+files_entry.optionxform = str
+files_entry.read(OVERLAY / "usr/share/applications/aither-files.desktop", encoding="utf-8")
+require(files_entry["Desktop Entry"].get("Name") == "Files",
+        "File manager application title must be Files")
+require(files_entry["Desktop Entry"].get("Exec") == "/usr/bin/python3 /usr/local/bin/aither-files %U",
+        "Files desktop entry must use the Aither Files launcher")
+require('["thunar", "--new-window", target]' in files_launcher.read_text(encoding="utf-8"),
+        "Aither Files must launch the full Thunar file manager")
+print("PASS: Files has its own title, launcher, and full file-manager backend")
+
+# Aither Web includes core browser features.
+browser_source = (OVERLAY / "usr/local/bin/aither-web").read_text(encoding="utf-8")
+ast.parse(browser_source, filename="aither-web")
+for feature in ("WebKit2.WebContext.new()", "download-started", "add_bookmark",
+                "show_history", "show_downloads", "on_key_press", "Gtk.Notebook"):
+    require(feature in browser_source, f"Aither Web is missing browser feature: {feature}")
+print("PASS: Aither Web has tabs, bookmarks, history, downloads and keyboard shortcuts")
+
 # The Task Manager is a first-party Aither app, not a generic XFCE launcher.
 task_source = OVERLAY / "usr/local/bin/aither-task-manager"
 require(task_source.is_file(), "Aither Task Manager implementation is missing")
@@ -268,7 +292,7 @@ paint_entry.optionxform = str
 paint_entry.read(OVERLAY / "usr/share/applications/aither-paint.desktop", encoding="utf-8")
 require(paint_entry["Desktop Entry"].get("Exec") == "/usr/local/bin/aither-paint",
         "Paint desktop shortcut does not launch the actual Aither Paint app")
-print("PASS: all 19 Aither Home apps have a valid launcher and included runtime")
+print(f"PASS: all {len(app_catalogue)} Aither Home apps have a valid launcher and included runtime")
 
 builder_path = ROOT / "scripts/build-builtin-aither-apps.py"
 builder_spec = importlib.util.spec_from_file_location("aither_builtin_builder", builder_path)
