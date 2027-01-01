@@ -45,7 +45,7 @@ lightdm_dir.mkdir(parents=True, exist_ok=True)
 lightdm_config = lightdm_dir / "50-aither-autologin.conf"
 lightdm_config.write_text(
     "[Seat:*]\n"
-    "greeter-session=lightdm-gtk-greeter\n"
+    "greeter-session=aither-greeter\n"
     "greeter-hide-users=false\n"
     "greeter-show-manual-login=true\n"
     "greeter-allow-guest=false\n"
