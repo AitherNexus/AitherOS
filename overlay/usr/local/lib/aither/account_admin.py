@@ -42,6 +42,10 @@ def main():
             raise
         print(f"Created {username}.")
     elif action == "change-credential":
+        try:
+            pwd.getpwnam(username)
+        except KeyError:
+            raise SystemExit("That account does not exist.")
         caller = os.environ.get("SUDO_USER", "")
         if caller not in ("", "root") and username != caller:
             raise SystemExit("You can only change your own Aither credential here.")
