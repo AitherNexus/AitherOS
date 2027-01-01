@@ -23,5 +23,5 @@ footer{margin-top:50px;color:#948ba5;font-size:12px}
 <a class="tile" href="https://www.weather.gov/"><b>Weather</b><small>Forecasts and alerts</small></a>
 </section><footer>Aither Web · An independent browser experience for AitherOS</footer></main>
 <script>
-document.getElementById("search").addEventListener("submit",function(e){e.preventDefault();const v=document.getElementById("q").value.trim();if(!v)return;if(/^https?:\/\//i.test(v)){location.href=v;return;}if(/^[\w.-]+\.[a-z]{2,}(\/.*)?$/i.test(v)&&!v.includes(" ")){location.href="https://"+v;return;}location.href="aither-search://search?q="+encodeURIComponent(v);});
+document.getElementById("search").addEventListener("submit",function(e){e.preventDefault();const v=document.getElementById("q").value.trim();if(!v)return;if(/^https?:\/\//i.test(v)){location.href=v;return;}if(/^[\w.-]+\.[a-z]{2,}(\/.*)?$/i.test(v)&&!v.includes(" ")){location.href="https://"+v;return;}if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.aitherSearch){window.webkit.messageHandlers.aitherSearch.postMessage(v);}else{document.getElementById("q").setCustomValidity("Aither Search is available inside the Aither Web browser.");document.getElementById("q").reportValidity();}});
 </script></body></html>
