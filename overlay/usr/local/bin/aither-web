@@ -236,6 +236,10 @@ class AitherWeb(Gtk.Window):
     def close_tab(self, _button, page):
         index = self.tabs.page_num(page)
         if index >= 0:
+            page = self.tabs.get_nth_page(index)
+            children = page.get_children() if page is not None else []
+            if children:
+                self.search_generation.pop(children[0], None)
             self.tabs.remove_page(index)
         if self.tabs.get_n_pages() == 0:
             self.add_tab()
@@ -363,7 +367,18 @@ class AitherWeb(Gtk.Window):
 
 
 def main():
-    AitherWeb()
+    import sys
+
+    browser = AitherWeb()
+    if len(sys.argv) > 1:
+        target = sys.argv[1].strip()
+        parsed = urllib.parse.urlparse(target)
+        if parsed.scheme in ("http", "https"):
+            browser.current_view().load_uri(target)
+        elif " " not in target and "." in target and not target.startswith((".", "/")):
+            browser.current_view().load_uri("https://" + target)
+        elif target:
+            browser.search(target)
     Gtk.main()
 
 
