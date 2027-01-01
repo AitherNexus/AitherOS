@@ -41,7 +41,7 @@ def apply(mode):
 def accounts():
     result = []
     for entry in pwd.getpwall():
-        if entry.pw_uid >= 1000 and entry.pw_name not in ("nobody",):
+        if entry.pw_uid >= 1000 and entry.pw_name not in ("nobody", "debian"):
             groups = subprocess.run(
                 ["id", "-nG", entry.pw_name], text=True,
                 capture_output=True,
