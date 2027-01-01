@@ -141,3 +141,40 @@ with patch.dict(sys.modules, {
 
 print("PASS: valid .aither package installs and launches")
 print("PASS: unsafe .aither entrypoint is rejected")
+
+# Verify the built-in Aither AI application is actually packaged as .aither.
+AI_SOURCE = ROOT / "apps/aither-ai"
+AI_MANIFEST = json.loads((AI_SOURCE / "manifest.json").read_text(encoding="utf-8"))
+require(AI_MANIFEST.get("id") == "aither-ai", "Built-in Aither AI package id is incorrect")
+require(AI_MANIFEST.get("entrypoint") == "bin/aither-ai", "Built-in Aither AI entrypoint is incorrect")
+AI_ENTRY = AI_SOURCE / AI_MANIFEST["entrypoint"]
+ast.parse(AI_ENTRY.read_text(encoding="utf-8"), filename=str(AI_ENTRY))
+AI_LAUNCHER = OVERLAY / "usr/local/bin/aither-ai"
+launcher_source = AI_LAUNCHER.read_text(encoding="utf-8")
+require("/usr/local/share/aither/packages/aither-ai.aither" in launcher_source,
+        "Aither AI launcher does not install the bundled .aither package")
+HOME_SOURCE = (OVERLAY / "usr/local/bin/aither-home").read_text(encoding="utf-8")
+require('("Aither AI", "AI", ["/usr/local/bin/aither-ai"])' in HOME_SOURCE,
+        "Aither AI is missing from Aither Home")
+VOICE_SOURCE = (OVERLAY / "usr/local/bin/aither-voice").read_text(encoding="utf-8")
+require('root.withdraw()' in VOICE_SOURCE and 'self.ui(self.root.deiconify)' in VOICE_SOURCE,
+        "Hey Aither background wake behavior is not configured")
+require((OVERLAY / "etc/xdg/autostart/aither-voice.desktop").is_file(),
+        "Hey Aither autostart entry is missing")
+
+builder_path = ROOT / "scripts/build-builtin-aither-apps.py"
+builder_spec = importlib.util.spec_from_file_location("aither_builtin_builder", builder_path)
+require(builder_spec is not None and builder_spec.loader is not None,
+        "Could not load the built-in app package builder")
+builder = importlib.util.module_from_spec(builder_spec)
+builder_spec.loader.exec_module(builder)
+with tempfile.TemporaryDirectory(prefix="aither-builtins-test-") as temp:
+    built_package = builder.build_package(AI_SOURCE, Path(temp))
+    require(built_package.name == "aither-ai.aither", "Built-in package filename is incorrect")
+    require(zipfile.is_zipfile(built_package), "Built-in Aither AI package is not a ZIP archive")
+    with zipfile.ZipFile(built_package) as archive:
+        packed_manifest = json.loads(archive.read("manifest.json"))
+        require(packed_manifest["id"] == "aither-ai", "Built-in package manifest is incorrect")
+        require("bin/aither-ai" in archive.namelist(), "Built-in package is missing its entrypoint")
+print("PASS: Aither AI is built into a .aither package and launched through its installer")
+print("PASS: Aither Home includes Aither AI and background Hey Aither integration")
