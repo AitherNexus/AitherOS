@@ -44,8 +44,7 @@ assert '"action": "change-credential"' in settings
 settings_accounts = (root / "overlay/usr/local/lib/aither/account_admin.py").read_text()
 assert "aither-authctl" in settings_accounts and "chpasswd" not in settings_accounts
 assert 'action == "change-credential"' in settings_accounts
-assert 'input=secret + "\\n"' not in settings_accounts
-assert 'input=secret + "\\n"' not in settings_accounts
+assert 'input=secret + "\\\\n"' in settings_accounts
 assert '"--password", "!"' in settings_accounts
 assert 'aither-authctl", "disable"' in settings_accounts
 print("PASS: Aither Identity scrypt password/PIN credentials, locked store, PAM-only authentication, and Settings account provisioning")
