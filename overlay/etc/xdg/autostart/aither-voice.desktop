@@ -1,7 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Aither Voice Wake Word
-Comment=Listen locally for the Hey Aither wake phrase
-Exec=/usr/local/bin/aither-voice --wake
-Terminal=false
-X-GNOME-Autostart-enabled=true
