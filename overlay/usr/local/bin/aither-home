@@ -103,7 +103,7 @@ class AitherDesktop:
             path = pathlib.Path(path_text)
             stamp = (str(path), path.stat().st_mtime_ns, width, height)
             if stamp == self.last_wallpaper:
-                return
+                return self.wallpaper_image
             from PIL import Image, ImageTk
             image = Image.open(path).convert("RGB")
             source_ratio = image.width / image.height
@@ -261,15 +261,14 @@ class AitherDesktop:
             self.canvas.create_text(width-34, 38,
                 text=datetime.now().strftime("%a, %b %d   %I:%M %p"),
                 fill=current_mode["muted"], font=("Inter", 10), anchor="e", tags=("clock",))
-            if WALLPAPER_FILE.exists():
-                try:
-                    stamp = WALLPAPER_FILE.stat().st_mtime_ns
-                    if stamp != getattr(self, "_wallpaper_config_stamp", None):
-                        self._wallpaper_config_stamp = stamp
-                        self.last_wallpaper = None
-                        self.render()
-                except OSError:
-                    pass
+            try:
+                stamp = WALLPAPER_FILE.stat().st_mtime_ns if WALLPAPER_FILE.exists() else None
+                if stamp != getattr(self, "_wallpaper_config_stamp", None):
+                    self._wallpaper_config_stamp = stamp
+                    self.last_wallpaper = None
+                    self.render()
+            except OSError:
+                pass
         self.root.after(1000, self.tick)
 
 
