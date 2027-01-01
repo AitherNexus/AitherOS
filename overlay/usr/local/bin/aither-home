@@ -1,82 +1,282 @@
 #!/usr/bin/env python3
-"""AitherOS Liquid Glass desktop shell and application launcher."""
-import os, pathlib, shutil, subprocess, tkinter as tk
-from tkinter import messagebox
+"""Aither Desktop: an original, lightweight desktop shell for AitherOS."""
+import os
+import pathlib
+import shutil
+import subprocess
+import tkinter as tk
+from tkinter import filedialog, messagebox
+from datetime import datetime
 
-MODE=(pathlib.Path.home()/".config/aither/theme").read_text(encoding="utf-8").strip() if (pathlib.Path.home()/".config/aither/theme").exists() else "light"
-if MODE=="dark":
- BG="#17132a"; FG="#fbf9ff"; MUTED="#c7bfdc"; PURPLE="#a78bfa"; GLASS="#302847"; GLASS2="#403454"; EDGE="#65577e"
-else:
- BG="#e9e5f5"; FG="#2b2340"; MUTED="#746b86"; PURPLE="#7955d6"; GLASS="#fbfaff"; GLASS2="#f1edfa"; EDGE="#d8d0e8"
-APPS=[
- ("Aither Web","◉",["/usr/local/bin/aither-web"]),
- ("Files","▣",["thunar"]),("Notes","✎",["/usr/local/bin/aither-notes"]),
- ("Photos","▧",["ristretto"]),("Paint","◩",["mtpaint"]),
- ("Screenshots","▤",["xfce4-screenshooter"]),("Clock","◷",["/usr/local/bin/aither-clock"]),
- ("Settings","⚙",["/usr/local/bin/aither-settings"]),("Aither AI","✧",["/usr/local/bin/aither-ai"]),
- ("Voice","◖",["/usr/local/bin/aither-voice"]),("Terminal","⌘",["xfce4-terminal"]),
- ("Calculator","＋",["galculator"]),("Calendar","▦",["orage"]),("Text Editor","≡",["mousepad"])
+HOME = pathlib.Path.home()
+CONFIG = HOME / ".config/aither"
+THEME_FILE = CONFIG / "theme"
+WALLPAPER_FILE = CONFIG / "wallpaper"
+MODE = THEME_FILE.read_text(encoding="utf-8").strip() if THEME_FILE.exists() else "light"
+APPS = [
+    ("Aither Web", "WEB", ["/usr/local/bin/aither-web"]),
+    ("Settings", "SET", ["/usr/local/bin/aither-settings"]),
+    ("Notes", "NOTE", ["/usr/local/bin/aither-notes"]),
+    ("Files", "FILE", ["thunar"]),
+    ("Terminal", "TERM", ["xfce4-terminal"]),
 ]
-class Desktop:
- def __init__(self,root):
-  self.root=root; root.title("AitherOS"); root.geometry("1024x600"); root.minsize(640,420)
-  root.configure(bg=BG); root.attributes("-fullscreen",False)
-  self.canvas=tk.Canvas(root,bg=BG,highlightthickness=0); self.canvas.pack(fill="both",expand=True)
-  self.canvas.bind("<Configure>",self.draw)
-  self.query=tk.StringVar(); self.query.trace_add("write",lambda *_:self.render())
-  self.search=tk.Entry(self.canvas,textvariable=self.query,bg="#ffffff",fg=FG,insertbackground=FG,relief="flat",font=("Inter",11))
-  root.bind("<Control-k>",lambda e:self.search.focus_set()); root.bind("<Escape>",lambda e:self.query.set(""))
-  self.render()
- def panel(self,x,y,w,h,fill=GLASS):
-  c=self.canvas;c.create_rectangle(x+2,y+3,x+w+2,y+h+3,fill="#d6cee6",outline="")
-  c.create_rectangle(x,y,x+w,y+h,fill=fill,outline=EDGE,width=1)
-  c.create_line(x+12,y+1,x+w-12,y+1,fill="#c8bddf",width=1)
- def draw(self,event=None):
-  self.render()
- def render(self):
-  c=self.canvas;c.delete("all");w=max(self.root.winfo_width(),640);h=max(self.root.winfo_height(),420)
-  # Layered violet wallpaper and soft light fields create the glass desktop backdrop.
-  c.create_rectangle(0,0,w,h,fill=BG,outline="")
-  c.create_oval(w*.48,-h*.9,w*1.35,h*.7,fill="#d8cfee",outline="")
-  c.create_oval(-w*.4,h*.45,w*.65,h*1.5,fill="#e5def3",outline="")
-  self.panel(14,12,w-28,48,"#ffffff")
-  c.create_text(32,36,text="A",fill="white",font=("Inter",17,"bold"))
-  c.create_text(62,36,text="AitherOS",fill=FG,font=("Inter",12,"bold"),anchor="w")
-  c.create_text(w-30,36,text="◉   Desktop     •     "+os.environ.get("USER","User"),fill=MUTED,font=("Inter",10),anchor="e")
-  # Main glass surface.
-  left=24; top=78; panelw=min(w-48,900); panelh=max(250,h-166)
-  self.panel(left,top,panelw,panelh,"#f8f6ff")
-  c.create_text(left+24,top+24,text="Welcome home",fill=FG,font=("Inter",21,"bold"),anchor="w")
-  c.create_text(left+24,top+52,text="Your Aither workspace",fill=MUTED,font=("Inter",10),anchor="w")
-  searchw=min(340,panelw-48)
-  c.create_window(left+24,top+86,anchor="nw",width=searchw,height=34,window=self.search)
-  c.create_text(left+36,top+103,text="⌕",fill=MUTED,font=("Inter",13),anchor="w")
-  self.search.lift()
-  apps=[a for a in APPS if self.query.get().casefold() in a[0].casefold()]
-  cols=max(2,min(6,int((panelw-48)//132))); starty=top+142
-  for i,(name,icon,cmd) in enumerate(apps):
-   x=left+24+(i%cols)*132;y=starty+(i//cols)*94
-   self.panel(x,y,116,78,"#ffffff")
-   c.create_text(x+58,y+27,text=icon,fill="#d7c6ff",font=("DejaVu Sans",22,"bold"))
-   c.create_text(x+58,y+59,text=name,fill=FG,font=("Inter",9,"bold"))
-   c.create_rectangle(x,y,x+116,y+78,fill="",outline="",tags=("app",f"app{i}"))
-   c.tag_bind(f"app{i}","<Button-1>",lambda e,a=apps[i]:self.open_app(a))
-  # Floating dock.
-  dockw=min(w-60,650);dx=(w-dockw)//2;dy=h-66
-  self.panel(dx,dy,dockw,50,"#ffffff")
-  favorites=[a for a in APPS if a[0] in ("Aither Web","Files","Notes","Aither AI","Settings","Terminal")]
-  cell=dockw//len(favorites)
-  for i,a in enumerate(favorites):
-   c.create_text(dx+cell*i+cell/2,dy+25,text=a[1]+"  "+a[0],fill=FG,font=("Inter",9,"bold"),tags=(f"dock{i}",))
-   c.tag_bind(f"dock{i}","<Button-1>",lambda e,item=a:self.open_app(item))
-  c.create_text(w-26,h-8,text="Ctrl + K  Search apps",fill="#8b829b",font=("Inter",8),anchor="e")
- def open_app(self,app):
-  name,icon,cmd=app
-  exe=cmd[0]; available=shutil.which(exe) if not exe.startswith("/") else os.path.isfile(exe)
-  if not available:
-   messagebox.showerror("AitherOS",f"{name} is not installed.",parent=self.root);return
-  try:subprocess.Popen(cmd,start_new_session=True)
-  except OSError as exc:messagebox.showerror("AitherOS",str(exc),parent=self.root)
+
+def palette():
+    mode = THEME_FILE.read_text(encoding="utf-8").strip() if THEME_FILE.exists() else "light"
+    if mode == "dark":
+        return {
+            "bg": "#171326", "fg": "#f8f5ff", "muted": "#b9b0ce",
+            "glass": "#28213a", "tile": "#332a49", "edge": "#514466",
+            "accent": "#b59aff", "accent_text": "#211735", "shadow": "#100d1c",
+            "orb1": "#382b58", "orb2": "#242044",
+        }
+    return {
+        "bg": "#e9e5f4", "fg": "#2a223d", "muted": "#776e89",
+        "glass": "#ffffff", "tile": "#f8f6ff", "edge": "#d9d1e8",
+        "accent": "#7956d8", "accent_text": "#ffffff", "shadow": "#d4cde2",
+        "orb1": "#d8cfee", "orb2": "#e3dcf1",
+    }
+
+class AitherDesktop:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("Aither Desktop")
+        self.root.configure(bg="#171326")
+        self.root.attributes("-fullscreen", True)
+        self.root.bind("<Escape>", self.clear_search)
+        self.root.bind("<Control-k>", lambda _e: self.search.focus_set())
+        self.root.bind("<Control-Alt-s>", lambda _e: self.open_app(APPS[1]))
+        self.root.bind("<Button-3>", self.context_menu)
+        self.query = tk.StringVar()
+        self.query.trace_add("write", lambda *_: self.render())
+        self.search = tk.Entry(
+            root, textvariable=self.query, relief="flat", font=("Inter", 12),
+            borderwidth=0, highlightthickness=1,
+        )
+        self.canvas = tk.Canvas(root, highlightthickness=0, borderwidth=0)
+        self.canvas.pack(fill="both", expand=True)
+        self.canvas.bind("<Configure>", self.render)
+        self.canvas.bind("<Button-3>", self.context_menu)
+        self.canvas.bind("<Double-Button-1>", self.open_selected)
+        self.canvas.bind("<Button-1>", self.canvas_click)
+        self.last_wallpaper = None
+        self.wallpaper_image = None
+        self.last_theme = None
+        self.render()
+        self.root.after(1000, self.tick)
+
+    def clear_search(self, _event=None):
+        self.query.set("")
+        self.canvas.focus_set()
+
+    def context_menu(self, event):
+        menu = tk.Menu(self.root, tearoff=False)
+        menu.add_command(label="Change desktop background", command=self.choose_wallpaper)
+        menu.add_command(label="Desktop settings", command=lambda: self.open_app(APPS[1]))
+        menu.add_separator()
+        menu.add_command(label="Refresh desktop", command=self.render)
+        menu.tk_popup(event.x_root, event.y_root)
+
+    def choose_wallpaper(self):
+        source = filedialog.askopenfilename(
+            parent=self.root, title="Choose desktop background",
+            filetypes=[("Images", "*.png *.jpg *.jpeg *.webp *.gif"), ("All files", "*.*")],
+        )
+        if not source:
+            return
+        try:
+            CONFIG.mkdir(parents=True, exist_ok=True)
+            target_dir = HOME / ".local/share/aither"
+            target_dir.mkdir(parents=True, exist_ok=True)
+            suffix = pathlib.Path(source).suffix.lower() or ".png"
+            target = target_dir / ("desktop-wallpaper" + suffix)
+            shutil.copy2(source, target)
+            WALLPAPER_FILE.write_text(str(target) + "\n", encoding="utf-8")
+            self.last_wallpaper = None
+            self.render()
+        except OSError as exc:
+            messagebox.showerror("Desktop background", str(exc), parent=self.root)
+
+    def load_wallpaper(self, width, height, colors):
+        try:
+            path_text = WALLPAPER_FILE.read_text(encoding="utf-8").strip()
+            path = pathlib.Path(path_text)
+            stamp = (str(path), path.stat().st_mtime_ns, width, height)
+            if stamp == self.last_wallpaper:
+                return
+            from PIL import Image, ImageTk
+            image = Image.open(path).convert("RGB")
+            source_ratio = image.width / image.height
+            target_ratio = width / max(height, 1)
+            if source_ratio > target_ratio:
+                new_h = height
+                new_w = max(width, int(height * source_ratio))
+            else:
+                new_w = width
+                new_h = max(height, int(width / source_ratio))
+            image = image.resize((new_w, new_h), Image.Resampling.LANCZOS)
+            left = (new_w - width) // 2
+            top = (new_h - height) // 2
+            image = image.crop((left, top, left + width, top + height))
+            self.wallpaper_image = ImageTk.PhotoImage(image)
+            self.last_wallpaper = stamp
+            return self.wallpaper_image
+        except Exception:
+            self.last_wallpaper = None
+            self.wallpaper_image = None
+            return None
+
+    def render(self, _event=None):
+        c = self.canvas
+        width = max(self.root.winfo_width(), 640)
+        height = max(self.root.winfo_height(), 420)
+        colors = palette()
+        self.last_theme = colors
+        c.delete("all")
+        c.configure(bg=colors["bg"])
+        wallpaper = self.load_wallpaper(width, height, colors)
+        if wallpaper:
+            c.create_image(0, 0, image=wallpaper, anchor="nw", tags=("wallpaper",))
+            c.create_rectangle(0, 0, width, height, fill=colors["bg"], stipple="gray50", outline="")
+        else:
+            c.create_rectangle(0, 0, width, height, fill=colors["bg"], outline="")
+            c.create_oval(width*.45, -height*.9, width*1.35, height*.65,
+                          fill=colors["orb1"], outline="")
+            c.create_oval(-width*.4, height*.45, width*.65, height*1.5,
+                          fill=colors["orb2"], outline="")
+
+        # Aither's own translucent top bar.
+        self.panel(18, 14, width-36, 48, colors)
+        c.create_text(38, 38, text="A", fill=colors["accent"],
+                      font=("Inter", 18, "bold"), anchor="w")
+        c.create_text(66, 38, text="Aither", fill=colors["fg"],
+                      font=("Inter", 12, "bold"), anchor="w")
+        c.create_text(width-34, 38, text=datetime.now().strftime("%a, %b %d   %I:%M %p"),
+                      fill=colors["muted"], font=("Inter", 10), anchor="e")
+
+        # Center workspace.
+        panel_w = min(width-64, 820)
+        panel_h = min(height-150, 480)
+        x = (width-panel_w)//2
+        y = max(82, (height-panel_h)//2-12)
+        self.panel(x, y, panel_w, panel_h, colors)
+        c.create_text(x+30, y+34, text="Welcome to AitherOS",
+                      fill=colors["fg"], font=("Inter", 23, "bold"), anchor="w")
+        c.create_text(x+30, y+64, text="A calm, focused space for your everyday work.",
+                      fill=colors["muted"], font=("Inter", 10), anchor="w")
+
+        search_w = min(430, panel_w-60)
+        self.search.configure(bg=colors["tile"], fg=colors["fg"],
+                              insertbackground=colors["fg"],
+                              highlightbackground=colors["edge"],
+                              highlightcolor=colors["accent"])
+        c.create_window(x+30, y+88, width=search_w, height=38,
+                        anchor="nw", window=self.search)
+
+        visible = [app for app in APPS if self.query.get().casefold() in app[0].casefold()]
+        columns = min(5, max(1, int((panel_w-60)//140)))
+        tile_w = min(124, (panel_w-60-(columns-1)*14)//columns)
+        tile_h = 112
+        start_x = x+30
+        start_y = y+150
+        for index, app in enumerate(visible):
+            name, short, command = app
+            col = index % columns
+            row = index // columns
+            tx = start_x + col*(tile_w+14)
+            ty = start_y + row*(tile_h+12)
+            c.create_rectangle(tx+2, ty+3, tx+tile_w+2, ty+tile_h+3,
+                               fill=colors["shadow"], outline="")
+            c.create_rectangle(tx, ty, tx+tile_w, ty+tile_h,
+                               fill=colors["tile"], outline=colors["edge"], width=1,
+                               tags=(f"tile-{index}",))
+            c.create_oval(tx+(tile_w-46)//2, ty+15, tx+(tile_w+46)//2, ty+61,
+                          fill=colors["accent"], outline="", tags=(f"tile-{index}",))
+            c.create_text(tx+tile_w//2, ty+38, text=short,
+                          fill=colors["accent_text"], font=("Inter", 8, "bold"),
+                          tags=(f"tile-{index}",))
+            c.create_text(tx+tile_w//2, ty+83, text=name,
+                          fill=colors["fg"], font=("Inter", 10, "bold"),
+                          tags=(f"tile-{index}",))
+            c.tag_bind(f"tile-{index}", "<Button-1>",
+                       lambda _e, selected=app: self.open_app(selected))
+            c.tag_bind(f"tile-{index}", "<Enter>",
+                       lambda _e, tag=f"tile-{index}": c.itemconfigure(tag, width=2))
+            c.tag_bind(f"tile-{index}", "<Leave>",
+                       lambda _e, tag=f"tile-{index}": c.itemconfigure(tag, width=1))
+
+        # Small dock with only the five approved applications.
+        dock_w = min(width-48, 600)
+        dock_x = (width-dock_w)//2
+        dock_y = height-76
+        self.panel(dock_x, dock_y, dock_w, 54, colors)
+        cell = dock_w//len(APPS)
+        for index, app in enumerate(APPS):
+            c.create_text(dock_x+cell*index+cell//2, dock_y+27,
+                          text=app[1], fill=colors["accent"],
+                          font=("Inter", 8, "bold"), tags=(f"dock-{index}",))
+            c.tag_bind(f"dock-{index}", "<Button-1>",
+                       lambda _e, selected=app: self.open_app(selected))
+        c.create_text(width-24, height-12, text="Ctrl + K  Search     Right-click  Desktop options",
+                      fill=colors["muted"], font=("Inter", 8), anchor="e")
+
+    def panel(self, x, y, width, height, colors):
+        c = self.canvas
+        c.create_rectangle(x+3, y+4, x+width+3, y+height+4,
+                           fill=colors["shadow"], outline="")
+        c.create_rectangle(x, y, x+width, y+height,
+                           fill=colors["glass"], outline=colors["edge"], width=1)
+        c.create_line(x+14, y+1, x+width-14, y+1,
+                      fill=colors["edge"], width=1)
+
+    def canvas_click(self, event):
+        self.canvas.focus_set()
+
+    def open_selected(self, _event=None):
+        query = self.query.get().casefold()
+        matches = [app for app in APPS if query in app[0].casefold()]
+        if len(matches) == 1:
+            self.open_app(matches[0])
+
+    def open_app(self, app):
+        name, _short, command = app
+        executable = command[0]
+        available = shutil.which(executable) if not executable.startswith("/") else os.path.isfile(executable)
+        if not available:
+            messagebox.showerror("AitherOS", f"{name} is not installed.", parent=self.root)
+            return
+        try:
+            subprocess.Popen(command, start_new_session=True)
+        except OSError as exc:
+            messagebox.showerror("AitherOS", str(exc), parent=self.root)
+
+    def tick(self):
+        # Re-read appearance and wallpaper preferences so Settings applies live.
+        current_mode = palette()
+        if current_mode != self.last_theme:
+            self.render()
+        else:
+            self.canvas.delete("clock")
+            width = max(self.root.winfo_width(), 640)
+            self.canvas.create_text(width-34, 38,
+                text=datetime.now().strftime("%a, %b %d   %I:%M %p"),
+                fill=current_mode["muted"], font=("Inter", 10), anchor="e", tags=("clock",))
+            if WALLPAPER_FILE.exists():
+                try:
+                    stamp = WALLPAPER_FILE.stat().st_mtime_ns
+                    if stamp != getattr(self, "_wallpaper_config_stamp", None):
+                        self._wallpaper_config_stamp = stamp
+                        self.last_wallpaper = None
+                        self.render()
+                except OSError:
+                    pass
+        self.root.after(1000, self.tick)
+
+
 def main():
- root=tk.Tk();Desktop(root);root.mainloop()
-if __name__=="__main__":main()
+    root = tk.Tk()
+    AitherDesktop(root)
+    root.mainloop()
+
+if __name__ == "__main__":
+    main()
