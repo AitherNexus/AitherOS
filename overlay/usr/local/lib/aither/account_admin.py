@@ -36,17 +36,6 @@ def main():
         except Exception:
             subprocess.run(["userdel", "--remove", username], check=False)
             raise
-        # Once there is more than one account, show the LightDM greeter at boot.
-        config = "/etc/lightdm/lightdm.conf.d/50-aither-autologin.conf"
-        if os.path.exists(config):
-            with open(config, encoding="utf-8") as stream:
-                lines = stream.readlines()
-            with open(config, "w", encoding="utf-8") as stream:
-                for line in lines:
-                    if line.lstrip().startswith(("autologin-user=", "autologin-user-timeout=")):
-                        stream.write("# " + line)
-                    else:
-                        stream.write(line)
         print(f"Created {username}.")
     elif action == "delete":
         try:
