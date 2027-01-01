@@ -73,10 +73,10 @@ import pathlib, sys
 path = pathlib.Path(sys.argv[1])
 text = path.read_text(encoding="utf-8")
 if "kernel_cmdline =" not in text:
-    marker = "\\n[depthcharge]"
+    marker = "[depthcharge]"
     if marker not in text:
         raise SystemExit("Could not locate the stock C201 depthcharge table.")
-    text = text.replace(marker, '\\nkernel_cmdline = "quiet splash vt.global_cursor_default=0"\\n' + marker, 1)
+    text = text.replace(marker, 'kernel_cmdline = "quiet splash vt.global_cursor_default=0"\n\n' + marker, 1)
 path.write_text(text, encoding="utf-8")
 print("Configured quiet graphical boot for the original-firmware-compatible C201 profile.")
 PYBOOT
