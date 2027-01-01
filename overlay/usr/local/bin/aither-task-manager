@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Aither Task Manager: a lightweight native process monitor."""
+import os
+import signal
+import subprocess
+import tkinter as tk
+from tkinter import ttk, messagebox
+
+BG = "#f1eef8"
+CARD = "#ffffff"
+FG = "#28213a"
+MUTED = "#756d84"
+PURPLE = "#7956d8"
+
+class TaskManager:
+    def __init__(self, root):
+        self.root = root
+        root.title("Aither Task Manager")
+        root.geometry("820x540")
+        root.minsize(620, 430)
+        root.configure(bg=BG)
+        top = tk.Frame(root, bg=BG, padx=22, pady=18)
+        top.pack(fill="x")
+        tk.Label(top, text="Task Manager", bg=BG, fg=FG,
+                 font=("Inter", 23, "bold")).pack(anchor="w")
+        tk.Label(top, text="Monitor and manage running applications",
+                 bg=BG, fg=MUTED, font=("Inter", 10)).pack(anchor="w", pady=(3, 0))
+        self.summary = tk.Label(root, text="Loading system activity…", bg=CARD, fg=FG,
+                                font=("Inter", 10, "bold"), anchor="w", padx=14, pady=12)
+        self.summary.pack(fill="x", padx=20, pady=(0, 12))
+        style = ttk.Style()
+        style.theme_use("clam")
+        style.configure("Aither.Treeview", font=("Inter", 9), rowheight=27,
+                        background=CARD, fieldbackground=CARD, foreground=FG)
+        style.configure("Aither.Treeview.Heading", font=("Inter", 9, "bold"),
+                        background="#e9e4f4", foreground=FG, relief="flat")
+        self.table = ttk.Treeview(root, columns=("pid", "name", "cpu", "mem"),
+                                  show="headings", height=13, style="Aither.Treeview")
+        for key, label, width, anchor in (
+            ("pid", "PID", 90, "center"), ("name", "Application / Process", 400, "w"),
+            ("cpu", "CPU", 100, "center"), ("mem", "Memory", 110, "center")
+        ):
+            self.table.heading(key, text=label)
+            self.table.column(key, width=width, anchor=anchor)
+        self.table.pack(fill="both", expand=True, padx=20)
+        actions = tk.Frame(root, bg=BG, padx=20, pady=14)
+        actions.pack(fill="x")
+        tk.Button(actions, text="Refresh", command=self.refresh, bg="#e7e0f5",
+                  fg=FG, relief="flat", padx=16, pady=9).pack(side="left")
+        tk.Button(actions, text="End task", command=self.end_task, bg=PURPLE,
+                  fg="white", relief="flat", padx=18, pady=9).pack(side="right")
+        self.status = tk.Label(actions, text="Updates automatically", bg=BG, fg=MUTED,
+                               font=("Inter", 9))
+        self.status.pack(side="left", padx=12)
+        self.refresh()
+        self.root.after(3000, self.auto_refresh)
+
+    def refresh(self):
+        try:
+            result = subprocess.run(
+                ["ps", "-u", str(os.getuid()), "-o", "pid=,comm=,%cpu=,%mem=", "--sort=-%cpu"],
+                text=True, capture_output=True, timeout=2, check=True,
+            )
+            rows = []
+            for line in result.stdout.splitlines():
+                parts = line.strip().split(None, 3)
+                if len(parts) == 4:
+                    try:
+                        rows.append((int(parts[0]), parts[1], float(parts[2]), float(parts[3])))
+                    except ValueError:
+                        continue
+            self.table.delete(*self.table.get_children())
+            for pid, name, cpu, mem in rows[:18]:
+                self.table.insert("", "end", iid=str(pid),
+                                  values=(pid, name[:48], f"{cpu:.1f}%", f"{mem:.1f}%"))
+            self.summary.configure(text=f"{len(rows)} user processes  ·  Live CPU and memory usage")
+            self.status.configure(text="Updated just now")
+        except (OSError, subprocess.SubprocessError) as exc:
+            self.status.configure(text=f"Could not refresh: {exc}")
+
+    def auto_refresh(self):
+        if self.root.winfo_exists():
+            self.refresh()
+            self.root.after(3000, self.auto_refresh)
+
+    def end_task(self):
+        selected = self.table.selection()
+        if not selected:
+            messagebox.showinfo("End task", "Select an application or process first.", parent=self.root)
+            return
+        pid = int(selected[0])
+        if pid in (1, os.getpid()):
+            messagebox.showwarning("End task", "This system process cannot be ended here.", parent=self.root)
+            return
+        name = self.table.item(selected[0], "values")[1]
+        if not messagebox.askyesno("End task", f"End {name} (PID {pid})?", parent=self.root):
+            return
+        try:
+            os.kill(pid, signal.SIGTERM)
+            self.status.configure(text=f"End signal sent to {name}")
+            self.root.after(500, self.refresh)
+        except ProcessLookupError:
+            self.refresh()
+        except PermissionError:
+            messagebox.showerror("End task", "You do not have permission to end this process.", parent=self.root)
+
+def main():
+    root = tk.Tk()
+    TaskManager(root)
+    root.mainloop()
+
+if __name__ == "__main__":
+    main()
