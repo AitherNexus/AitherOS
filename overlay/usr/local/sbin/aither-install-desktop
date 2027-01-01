@@ -26,15 +26,17 @@ apt-get install -y --no-install-recommends \
   fonts-inter fonts-noto-core fonts-font-awesome papirus-icon-theme \
   desktop-base policykit-1 policykit-1-gnome \
   python3-tk python3-qrcode python3-pil iso-codes tzdata adwaita-icon-theme \
-  mtpaint ristretto xfce4-screenshooter galculator orage mousepad \
-  pocketsphinx pocketsphinx-en-us alsa-utils sox libsox-fmt-all espeak-ng
+  ristretto xfce4-screenshooter galculator orage mousepad xterm \
+  atril mpv xfce4-taskmanager blueman xarchiver xfce4-power-manager \
+  brightnessctl network-manager wpasupplicant wireless-regdb firmware-brcm80211 \
+  alsa-utils
 
 install -d -m 0755 /usr/share/backgrounds/aither
 install -d -m 0755 /usr/local/share/aither
 install -d -m 0755 /etc/xdg/autostart /usr/share/applications
 
 # Ensure overlay utilities are executable after image assembly.
-chmod 0755 /usr/local/bin/aither-settings /usr/local/bin/aither-voice /usr/local/bin/aither-home /usr/local/bin/aither-notes /usr/local/bin/aither-clock /usr/local/bin/aither-ai /usr/local/bin/aither-device-pair /usr/local/bin/aither-start-home /usr/local/bin/aither-apply-theme /usr/local/sbin/aither-create-guest /usr/local/sbin/aither-create-account /usr/local/sbin/aither-apply-region /usr/local/bin/aither-open-file /usr/local/bin/aither-web /usr/local/bin/aither-greeter /usr/local/sbin/aither-authctl /usr/local/libexec/aither-pam-auth 2>/dev/null || true
+chmod 0755 /usr/local/bin/aither-settings /usr/local/bin/aither-home /usr/local/bin/aither-notes /usr/local/bin/aither-clock /usr/local/bin/aither-ai /usr/local/bin/aither-device-pair /usr/local/bin/aither-start-home /usr/local/bin/aither-apply-theme /usr/local/sbin/aither-create-guest /usr/local/sbin/aither-create-account /usr/local/sbin/aither-apply-region /usr/local/bin/aither-open-file /usr/local/bin/aither-web /usr/local/bin/aither-greeter /usr/local/sbin/aither-authctl /usr/local/libexec/aither-pam-auth 2>/dev/null || true
 
 # Register Aither's .aither, .deb, .apk and .exe double-click handlers.
 if command -v update-mime-database >/dev/null 2>&1; then
