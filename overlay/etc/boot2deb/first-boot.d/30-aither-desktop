@@ -10,7 +10,7 @@ for command in openbox lightdm; do
 done
 [ -f /usr/share/xsessions/aither.desktop ] || fail "The Aither desktop session file is missing."
 [ -f /etc/lightdm/lightdm.conf.d/50-aither-autologin.conf ] || fail "The Aither LightDM sign-in configuration is missing."
-chmod 0755 /usr/local/bin/aither-home /usr/local/bin/aither-web /usr/local/bin/aither-session /usr/local/bin/aither-settings /usr/local/bin/aither-notes /usr/local/lib/lightdm/guest-account
+chmod 0755 /usr/local/bin/aither-home /usr/local/bin/aither-web /usr/local/bin/aither-session /usr/local/bin/aither-settings /usr/local/bin/aither-notes /usr/local/bin/aither-power-menu /usr/local/bin/aither-keyboard-setup /usr/local/lib/lightdm/guest-account
 
 # Never silently bypass account authentication on the C201PA.
 printf '%s\n' '[Seat:*]' 'greeter-session=lightdm-gtk-greeter' 'greeter-hide-users=false' 'greeter-show-manual-login=false' 'greeter-allow-guest=true' 'allow-guest=true' 'guest-account-script=/usr/local/lib/lightdm/guest-account' 'user-session=aither' > /etc/lightdm/lightdm.conf.d/50-aither-autologin.conf
