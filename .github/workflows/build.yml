@@ -1,6 +1,16 @@
 name: Build Aither OS
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build.yml'
+      - 'scripts/**'
+      - 'overlay/**'
+      - 'apps/**'
+      - 'devices/**'
+      - 'README.md'
+      - 'docs/**'
   workflow_dispatch:
 
 permissions:
