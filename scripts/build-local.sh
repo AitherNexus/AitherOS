@@ -99,7 +99,7 @@ packages = [
     "network-manager", "dbus-x11", "sudo", "adb",
     "python3-gi", "gir1.2-gtk-3.0", "gir1.2-webkit2-4.1", "fonts-inter", "fonts-noto-core", "fonts-font-awesome",
     "papirus-icon-theme", "adwaita-icon-theme", "desktop-base",
-    "polkitd", "python3-tk", "python3-qrcode",
+    "polkitd", "pkexec", "python3-tk", "python3-qrcode",
     "python3-pil", "iso-codes", "tzdata", "mtpaint", "ristretto",
     "xfce4-screenshooter", "galculator", "orage", "mousepad",
     "pocketsphinx", "pocketsphinx-en-us", "alsa-utils", "sox",
@@ -130,6 +130,7 @@ test -f "$ROOT/overlay/etc/xdg/autostart/aither-keyboard.desktop" || fail "Aithe
 test -f "$ROOT/overlay/usr/local/bin/aither-keyboard-setup" || fail "Aither keyboard shortcut setup is missing."
 test -f "$ROOT/overlay/usr/local/bin/aither-open-file" || fail "Aither package handler is missing."
 test -f "$ROOT/overlay/usr/local/bin/aither-web" || fail "The custom Aither Web browser is missing."
+test -f "$ROOT/overlay/usr/local/lib/lightdm/guest-account" || fail "The temporary guest account helper is missing."
 test -f "$ROOT/overlay/usr/share/aither-web/start.html" || fail "The custom Aither Web start page is missing."
 test -f "$ROOT/overlay/usr/share/icons/hicolor/scalable/apps/aither-web.svg" || fail "The Aither Web icon is missing."
 test -f "$ROOT/overlay/usr/share/applications/aither-package-handler.desktop" || fail "Aither package handler desktop entry is missing."
