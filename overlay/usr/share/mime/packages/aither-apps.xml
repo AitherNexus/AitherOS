@@ -12,6 +12,7 @@
     <comment>Debian application package</comment>
     <glob pattern="*.deb"/>
   </mime-type>
+  <mime-type type="application/vnd.android.package-archive">
     <comment>Android application package</comment>
     <glob pattern="*.apk"/>
   </mime-type>
