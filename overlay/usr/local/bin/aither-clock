@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Aither desktop clock."""
+import sys
 import tkinter as tk
+sys.path.insert(0, "/usr/local/lib/aither")
+from ui_theme import apply_tk_theme
 from datetime import datetime
 BG="#f7f5ff";FG="#211a35"
 def main():
@@ -9,5 +12,5 @@ def main():
  date=tk.Label(root,font=("Inter",15),bg=BG,fg=FG);date.pack(pady=(0,45))
  def tick():
   now=datetime.now();time.config(text=now.strftime("%I:%M:%S %p").lstrip("0"));date.config(text=now.strftime("%A, %B %-d, %Y"));root.after(250,tick)
- tick();root.mainloop()
+ tick();apply_tk_theme(root);root.mainloop()
 if __name__=="__main__":main()
