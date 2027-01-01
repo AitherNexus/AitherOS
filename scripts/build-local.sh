@@ -65,14 +65,22 @@ else
 fi
 
 # Add quiet graphical boot arguments to the upstream depthcharge boot-method layer.
-# The command line belongs to boot-methods/depthcharge.toml, not the device's
-# [[expect]] table or [depthcharge] board-profile table. Keep the stock 16 MiB
-# C201 profile; never switch this build to the incompatible 32 MiB libreboot profile.
+# Keep the stock 16 MiB C201 profile; never use the libreboot-only profile.
 python3 - "$BOOT2DEB_DIR/boot-methods/depthcharge.toml" <<'PYBOOT'
 import pathlib, re, sys
 path = pathlib.Path(sys.argv[1])
 text = path.read_text(encoding="utf-8")
-match = re.search(r'(?m)^cmdline\s*=\s*"([^"]*)"\s*
+match = re.search(r'(?m)^cmdline\s*=\s*"([^"]*)"\s*$', text)
+if not match:
+    raise SystemExit("Could not locate cmdline in boot-methods/depthcharge.toml.")
+args = match.group(1).split()
+for arg in ("quiet", "splash", "vt.global_cursor_default=0"):
+    if arg not in args:
+        args.append(arg)
+updated = text[:match.start(1)] + " ".join(args) + text[match.end(1):]
+path.write_text(updated, encoding="utf-8")
+print("Configured quiet graphical boot in the depthcharge boot-method layer.")
+PYBOOT
 
 # Automatic local login uses this account password only for sudo/admin checks.
 # The password itself is never written to the repository or build log; only its
