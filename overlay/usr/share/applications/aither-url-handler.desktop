@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Aither Link Handler
+Comment=Open Aither OS apps and destinations
+Exec=/usr/local/bin/aither-url %u
+Icon=applications-internet
+Terminal=false
+NoDisplay=true
+MimeType=x-scheme-handler/aither;
+Categories=Network;
