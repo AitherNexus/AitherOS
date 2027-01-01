@@ -8,7 +8,7 @@ sys.path.insert(0, "/usr/lib/python3/dist-packages")
 from aither_identity import verify_password
 
 username = os.environ.get("PAM_USER", "")
-password = sys.stdin.readline().rstrip("\\n")
+password = sys.stdin.readline().rstrip("\n")
 try:
     accepted = verify_password(username, password)
 except Exception:
