@@ -390,9 +390,10 @@ AITHER_URL_DESKTOP = OVERLAY / "usr/share/applications/aither-url-handler.deskto
 URL_MIME = OVERLAY / "etc/xdg/mimeapps.list"
 url_source = AITHER_URL.read_text(encoding="utf-8")
 compile(url_source, str(AITHER_URL), "exec")
-url_spec = importlib.util.spec_from_file_location("aither_url_test", AITHER_URL)
+url_loader = importlib.machinery.SourceFileLoader("aither_url_test", str(AITHER_URL))
+url_spec = importlib.util.spec_from_loader("aither_url_test", url_loader)
 url_module = importlib.util.module_from_spec(url_spec)
-url_spec.loader.exec_module(url_module)
+url_loader.exec_module(url_module)
 require(url_module.resolve("aither://settings") == ["/usr/local/bin/aither-settings"],
         "aither://settings must open Aither Settings")
 require(url_module.resolve("aither://app/clock") == ["/usr/local/bin/aither-clock"],
