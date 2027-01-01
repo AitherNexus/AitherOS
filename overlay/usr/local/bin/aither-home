@@ -67,6 +67,7 @@ class AitherDesktop:
         self.last_theme = None
         self.render()
         self.build_taskbar(current_mode)
+        self.build_taskbar(current_mode)
         self.root.after(1000, self.tick)
 
     def clear_search(self, _event=None):
