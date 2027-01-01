@@ -15,7 +15,7 @@ You can build the C201PA image on your own computer. This does not use GitHub Ac
 
    ```bash
    sudo apt update
-   sudo apt install -y build-essential git qemu-user-static xz-utils curl ca-certificates pkg-config libssl-dev python3
+   sudo apt install -y build-essential git qemu-user-static qemu-system-arm xz-utils curl ca-certificates pkg-config libssl-dev python3
    ```
 
 4. Install Rust using the official installer:
