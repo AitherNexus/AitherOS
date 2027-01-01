@@ -130,8 +130,8 @@ for index, line in enumerate(lines):
         raise AssertionError(f"Unterminated Python heredoc: {delimiter}")
     ast.parse("\n".join(body), filename=f"build-local.sh:{delimiter}")
 
-if 'kernel_cmdline = "quiet splash vt.global_cursor_default=0"' not in build_script:
-    raise AssertionError("The stock C201 boot profile is missing the graphical splash command line")
+if 'boot-methods/depthcharge.toml' not in build_script or 'vt.global_cursor_default=0' not in build_script:
+    raise AssertionError("The stock C201 depthcharge boot method is missing the graphical splash command line patch")
 if "asus-c201-libreboot" in build_script:
     raise AssertionError("The build must remain compatible with the original Chromebook firmware")
 if '"plymouth"' not in build_script or '"plymouth-themes"' not in build_script:
