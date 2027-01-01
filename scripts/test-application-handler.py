@@ -323,8 +323,10 @@ require("'autologin-user=debian'" in first_boot_source,
         "First boot must temporarily sign in to launch Aither setup")
 require("'autologin-session=aither'" in first_boot_source,
         "Bootstrap login must start the Aither session")
-require("lightdm-gtk-greeter.conf" in first_boot_source,
-        "First boot does not install Aither greeter branding")
+require("'greeter-session=aither-greeter'" in first_boot_source,
+        "First boot must select the native Aither Login greeter")
+require("/usr/local/bin/aither-greeter" in first_boot_source,
+        "First boot must make the native Aither Login executable")
 require(GREETER_BRANDING.is_file() and LOGIN_LOGO.is_file(),
         "Aither-branded LightDM greeter assets are missing")
 greeter_config = GREETER_BRANDING.read_text(encoding="utf-8")
@@ -342,6 +344,8 @@ require('"user-session=aither\\n"' in create_account_source,
         "Personal account setup must select the Aither session")
 require('["usermod", "--lock", "debian"]' in create_account_source,
         "Personal account setup must lock the temporary Debian bootstrap account")
+require('"greeter-session=aither-greeter\\n"' in create_account_source,
+        "Personal account setup must select native Aither Login")
 require('"greeter-show-manual-login=true\\n"' in create_account_source,
         "Aither login screen must allow entering a local username")
 require('"greeter-hide-users=false\\n"' in create_account_source,
