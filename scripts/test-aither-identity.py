@@ -44,6 +44,7 @@ helper = (root / "overlay/usr/local/libexec/aither-pam-auth").read_text()
 assert "PAM_USER" in helper and "verify_credential" in helper
 account = (root / "overlay/usr/local/sbin/aither-create-account").read_text()
 assert "aither-authctl" in account and "chpasswd" not in account and '"--password", "!"' in account
+assert '"--groups", "sudo,audio,video"' in account
 settings = (root / "overlay/usr/local/bin/aither-settings").read_text()
 assert "import sys" in settings and "def change_credential(self)" in settings
 assert '"action": "change-credential"' in settings
