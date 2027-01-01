@@ -1,4 +1,5 @@
 [Default Applications]
+application/x-aither-package=aither-package-handler.desktop;
 application/x-ms-dos-executable=aither-package-handler.desktop;
 application/vnd.android.package-archive=aither-package-handler.desktop;
 application/vnd.debian.binary-package=aither-package-handler.desktop;
