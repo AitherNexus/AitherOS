@@ -181,6 +181,7 @@ class AitherGreeter:
             button.set_name("account")
             button.set_tooltip_text(name)
             button.username = name
+            button.connect("clicked", lambda _button, account=name: self.select_user(account))
             self.account_list.add(button)
         self.account_list.show_all()
         if self.users and self.selected_user is None:
@@ -226,6 +227,7 @@ class AitherGreeter:
                 self.username.show()
                 self.username.grab_focus()
             self.login_button.set_label("Continue")
+            self.login_button.set_sensitive(True)
             return False
         GLib.idle_add(show)
 
