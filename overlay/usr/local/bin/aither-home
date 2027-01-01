@@ -5,7 +5,7 @@ from tkinter import messagebox
 
 MODE=(pathlib.Path.home()/".config/aither/theme").read_text(encoding="utf-8").strip() if (pathlib.Path.home()/".config/aither/theme").exists() else "light"
 if MODE=="dark":
- BG="#17132a"; FG="#fbf9ff"; MUTED="#c7bfdc"; PURPLE="#a78bfa"; GLASS="#302847"; GLASS2="#403454"; EDGE="#d8d0e8"
+ BG="#17132a"; FG="#fbf9ff"; MUTED="#c7bfdc"; PURPLE="#a78bfa"; GLASS="#302847"; GLASS2="#403454"; EDGE="#65577e"
 else:
  BG="#e9e5f5"; FG="#2b2340"; MUTED="#746b86"; PURPLE="#7955d6"; GLASS="#fbfaff"; GLASS2="#f1edfa"; EDGE="#d8d0e8"
 APPS=[
@@ -24,6 +24,7 @@ class Desktop:
   self.canvas=tk.Canvas(root,bg=BG,highlightthickness=0); self.canvas.pack(fill="both",expand=True)
   self.canvas.bind("<Configure>",self.draw)
   self.query=tk.StringVar(); self.query.trace_add("write",lambda *_:self.render())
+  self.search=tk.Entry(root,textvariable=self.query,bg="#ffffff",fg=FG,insertbackground=FG,relief="flat",font=("Inter",11))
   root.bind("<Control-k>",lambda e:self.search.focus_set()); root.bind("<Escape>",lambda e:self.query.set(""))
   self.render()
  def panel(self,x,y,w,h,fill=GLASS):
@@ -48,7 +49,6 @@ class Desktop:
   c.create_text(left+24,top+24,text="Welcome home",fill=FG,font=("Inter",21,"bold"),anchor="w")
   c.create_text(left+24,top+52,text="Your Aither workspace",fill=MUTED,font=("Inter",10),anchor="w")
   searchw=min(340,panelw-48)
-  self.search=tk.Entry(self.root,textvariable=self.query,bg="#ffffff",fg=FG,insertbackground=FG,relief="flat",font=("Inter",11))
   c.create_window(left+24,top+86,anchor="nw",width=searchw,height=34,window=self.search)
   c.create_text(left+36,top+103,text="⌕",fill=MUTED,font=("Inter",13),anchor="w")
   self.search.lift()
