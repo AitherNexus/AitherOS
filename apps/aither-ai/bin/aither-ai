@@ -1,0 +1,16 @@
+#!/usr/bin/env python3
+"""Launch Aither AI in its own browser window."""
+import shutil
+import subprocess
+import sys
+
+URL = "https://aitherai.pages.dev"
+
+browser = shutil.which("firefox-esr") or shutil.which("firefox")
+if not browser:
+    raise SystemExit("Aither AI needs Firefox ESR. Install it with Aither OS desktop setup.")
+
+try:
+    subprocess.Popen([browser, "--new-window", URL], start_new_session=True)
+except OSError as exc:
+    raise SystemExit("Could not open Aither AI: " + str(exc))
