@@ -1,4 +1,5 @@
 [Default Applications]
+x-scheme-handler/aither=aither-url-handler.desktop;
 application/x-aither-package=aither-package-handler.desktop;
 application/x-ms-dos-executable=aither-package-handler.desktop;
 application/vnd.android.package-archive=aither-package-handler.desktop;
@@ -14,6 +15,7 @@ image/tiff=aither-photos.desktop;
 image/webp=aither-photos.desktop;
 
 [Added Associations]
+x-scheme-handler/aither=aither-url-handler.desktop;
 image/png=aither-photos.desktop;
 image/jpeg=aither-photos.desktop;
 image/gif=aither-photos.desktop;
