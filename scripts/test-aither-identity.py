@@ -19,6 +19,9 @@ with tempfile.TemporaryDirectory() as directory:
     assert identity.list_users()["daniel"]["kdf"] == "scrypt"
     assert "Aither-Test-Password-42" not in identity.STORE.read_text()
     assert (identity.STORE.stat().st_mode & 0o777) == 0o600
+    identity.set_credential("daniel", "Aither-Test-Password-43")
+    assert identity.list_users()["daniel"]["display_name"] == "Daniel"
+    assert identity.verify_credential("daniel", "Aither-Test-Password-43")
     identity.set_credential("pinuser", "123456", "PIN User", "pin")
     assert identity.verify_credential("pinuser", "123456")
     assert not identity.verify_credential("pinuser", "12345")
@@ -35,8 +38,14 @@ helper = (root / "overlay/usr/local/libexec/aither-pam-auth").read_text()
 assert "PAM_USER" in helper and "verify_credential" in helper
 account = (root / "overlay/usr/local/sbin/aither-create-account").read_text()
 assert "aither-authctl" in account and "chpasswd" not in account and '"--password", "!"' in account
+settings = (root / "overlay/usr/local/bin/aither-settings").read_text()
+assert "import sys" in settings and "def change_credential(self)" in settings
+assert '"action": "change-credential"' in settings
 settings_accounts = (root / "overlay/usr/local/lib/aither/account_admin.py").read_text()
 assert "aither-authctl" in settings_accounts and "chpasswd" not in settings_accounts
+assert 'action == "change-credential"' in settings_accounts
+assert 'input=secret + "\\n"' not in settings_accounts
+assert 'input=secret + "\\n"' not in settings_accounts
 assert '"--password", "!"' in settings_accounts
 assert 'aither-authctl", "disable"' in settings_accounts
 print("PASS: Aither Identity scrypt password/PIN credentials, locked store, PAM-only authentication, and Settings account provisioning")
