@@ -213,6 +213,45 @@ for app_name, _short, command in app_catalogue:
         require(package_name is not None, f"{app_name} has no declared runtime package for {executable}")
         require(f'"{package_name}"' in build_source,
                 f"{app_name} runtime package {package_name} is missing from the image")
+# The Task Manager is a first-party Aither app, not a generic XFCE launcher.
+task_source = OVERLAY / "usr/local/bin/aither-task-manager"
+require(task_source.is_file(), "Aither Task Manager implementation is missing")
+ast.parse(task_source.read_text(encoding="utf-8"), filename="aither-task-manager")
+task_desktop = configparser.ConfigParser(interpolation=None, strict=False)
+task_desktop.optionxform = str
+task_desktop.read(OVERLAY / "usr/share/applications/aither-task-manager.desktop", encoding="utf-8")
+require(task_desktop["Desktop Entry"].get("Exec") == "/usr/local/bin/aither-task-manager",
+        "Aither Task Manager desktop entry does not launch the native app")
+require('("Task Manager", "TASK", ["/usr/local/bin/aither-task-manager"])' in HOME_SOURCE,
+        "Aither Home does not use the official Aither Task Manager")
+print("PASS: native Aither Task Manager implementation, launcher, and desktop registration")
+
+# Verify Chromebook hardware keys use the adaptive ALSA/backlight helper.
+hardware = OVERLAY / "usr/local/bin/aither-hardware-keys"
+hardware_source = hardware.read_text(encoding="utf-8")
+ast.parse(hardware_source, filename="aither-hardware-keys")
+keyboard_source = (OVERLAY / "usr/local/bin/aither-keyboard-setup").read_text(encoding="utf-8")
+for binding in ("XF86AudioMute", "XF86AudioLowerVolume", "XF86AudioRaiseVolume",
+                "XF86MonBrightnessDown", "XF86MonBrightnessUp"):
+    require(binding in keyboard_source, f"Chromebook hardware key binding is missing: {binding}")
+require("aither-hardware-keys volume-up" in keyboard_source
+        and "aither-hardware-keys volume-down" in keyboard_source
+        and "aither-hardware-keys mute" in keyboard_source,
+        "Volume keys do not use the adaptive Aither audio handler")
+require('for card in range(0, 5)' in hardware_source and '("Master", "Speaker", "Headphone", "PCM", "DAC", "Playback")' in hardware_source,
+        "Audio helper does not discover the available ALSA mixer control")
+print("PASS: Chromebook volume and brightness keys use adaptive hardware controls")
+
+session_source = (OVERLAY / "usr/local/bin/aither-session").read_text(encoding="utf-8")
+require("aither-voice" not in session_source and "VOICE_PID" not in session_source,
+        "Aither Voice must not be started by the desktop session")
+theme_source = (OVERLAY / "usr/local/bin/aither-apply-theme").read_text(encoding="utf-8")
+require('"gtk-theme"' in theme_source and '"icon-theme"' in theme_source,
+        "Aither theme changes must update GTK application and icon defaults")
+require("xfsettingsd" in session_source,
+        "The XSettings daemon must broadcast appearance changes to running GTK apps")
+print("PASS: no Aither Voice startup and consistent GTK/icon appearance switching")
+
 paint_entry = configparser.ConfigParser(interpolation=None, strict=False)
 paint_entry.optionxform = str
 paint_entry.read(OVERLAY / "usr/share/applications/aither-paint.desktop", encoding="utf-8")
