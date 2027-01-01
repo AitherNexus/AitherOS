@@ -49,13 +49,18 @@ lightdm_config = lightdm_dir / "50-aither-autologin.conf"
 lightdm_config.write_text(
     "[Seat:*]\n"
     "greeter-session=lightdm-gtk-greeter\n"
-    "greeter-hide-users=false\n"
-    "greeter-show-manual-login=false\n"
+    "greeter-hide-users=true\n"
+    "greeter-show-manual-login=true\n"
     "greeter-allow-guest=false\n"
-    "user-session=xfce\n",
+    "allow-guest=false\n"
+    "user-session=aither\n",
     encoding="utf-8",
 )
 os.chmod(lightdm_config, 0o644)
+# Retire the temporary Debian bootstrap login now that a personal
+# administrator account exists. Keep the system account for package ownership.
+subprocess.run(["usermod", "--lock", "debian"], check=True)
+
 # Mark the newly created user's own profile as already initialized.
 user_home = pathlib.Path("/home") / username
 config = user_home / ".config/aither"
