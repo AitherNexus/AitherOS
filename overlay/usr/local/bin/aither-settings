@@ -175,7 +175,7 @@ class Settings:
         grid = tk.Frame(system, bg=CARD)
         grid.pack(fill="x", padx=10, pady=10)
         options = [
-            ("Wi-Fi & Network", ["nm-connection-editor"]),
+            ("Wi-Fi & Network", ["xfce4-terminal", "--execute", "nmtui"]),
             ("Display", ["xfce4-display-settings"]),
             ("Keyboard", ["xfce4-keyboard-settings"]),
             ("Mouse & Touchpad", ["xfce4-mouse-settings"]),
