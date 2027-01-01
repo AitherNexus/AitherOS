@@ -98,7 +98,7 @@ def main():
    code=country_codes.get(country.get());selected=zone.get().strip()
    if not code or selected not in zones.get(code,[]):status.config(text="Choose a valid country and time zone.");return
    try:
-    result=subprocess.run(["pkexec","/bin/bash","/usr/local/sbin/aither-apply-region",code,selected],capture_output=True,text=True,timeout=90)
+    result=subprocess.run(["sudo","-n","/usr/local/sbin/aither-apply-region",code,selected],capture_output=True,text=True,timeout=90)
     if result.returncode:status.config(text=(result.stderr or result.stdout or "Could not save region.").strip()[-300:]);return
    except Exception as exc:status.config(text=str(exc));return
    account_page()
@@ -140,13 +140,13 @@ def main():
    if len(secret)<8 or "\n" in secret or ":" in secret:status.config(text="Use a password with at least 8 characters.");return
    payload={"full_name":name,"username":user,"credential":secret,"method":"password","aither_user_id":(identity["user"] or {}).get("id"),"aither_email":(identity["user"] or {}).get("email")}
    try:
-    result=subprocess.run(["pkexec","/usr/bin/python3","/usr/local/sbin/aither-create-account"],input=json.dumps(payload),capture_output=True,text=True,timeout=90)
+    result=subprocess.run(["sudo","-n","/usr/local/sbin/aither-create-account"],input=json.dumps(payload),capture_output=True,text=True,timeout=90)
     if result.returncode:status.config(text=(result.stderr or result.stdout or "Could not create account.").strip()[-300:]);return
     MARKER.parent.mkdir(parents=True,exist_ok=True);MARKER.write_text("complete\n",encoding="utf-8")
     for w in account.winfo_children():w.pack_forget()
     heading.config(text="You're all set!");subtitle.config(text="Your local Aither account is ready.")
     tk.Label(account,text="Restart to sign in as "+user+". Your notes and files will be saved in your home folder.",bg=BG,fg=FG,wraplength=600,justify="left").pack(anchor="w",pady=20)
-    tk.Button(footer,text="Restart and sign in",command=lambda:subprocess.Popen(["pkexec","/sbin/reboot"]),bg=PURPLE,fg="white",relief="flat",font=("Inter",11,"bold"),padx=24,pady=10).pack(side="right")
+    tk.Button(footer,text="Restart and sign in",command=lambda:subprocess.Popen(["sudo","-n","/usr/bin/systemctl","reboot"]),bg=PURPLE,fg="white",relief="flat",font=("Inter",11,"bold"),padx=24,pady=10).pack(side="right")
     show(account);status.config(text="Account created successfully.",fg="#26734d")
    except Exception as exc:status.config(text=str(exc))
   tk.Button(footer,text="Create account",command=create,bg=PURPLE,fg="white",relief="flat",font=("Inter",11,"bold"),padx=24,pady=10).pack(side="right")
