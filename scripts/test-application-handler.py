@@ -235,7 +235,7 @@ with tempfile.TemporaryDirectory(prefix="aither-builtins-test-") as temp:
         require(packed_manifest["id"] == "aither-ai", "Built-in package manifest is incorrect")
         require("bin/aither-ai" in archive.namelist(), "Built-in package is missing its entrypoint")
 print("PASS: Aither AI is built into a .aither package and launched through its installer")
-print("PASS: Aither Home includes Aither AI and background Hey Aither integration")
+print("PASS: Aither Home includes the bundled Aither AI launcher")
 
 # Verify Aither Web is a native browser with its own in-browser search UI.
 BROWSER = OVERLAY / "usr/local/bin/aither-web"
