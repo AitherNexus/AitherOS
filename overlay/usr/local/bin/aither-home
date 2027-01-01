@@ -73,9 +73,34 @@ class AitherDesktop:
         menu = tk.Menu(self.root, tearoff=False)
         menu.add_command(label="Change desktop background", command=self.choose_wallpaper)
         menu.add_command(label="Desktop settings", command=lambda: self.open_app(APPS[1]))
+        menu.add_command(label="Lock screen", command=self.lock_screen)
+        menu.add_separator()
+        menu.add_command(label="Sign out", command=self.sign_out)
+        menu.add_command(label="Restart", command=lambda: self.power_action("reboot"))
+        menu.add_command(label="Shut down", command=lambda: self.power_action("poweroff"))
         menu.add_separator()
         menu.add_command(label="Refresh desktop", command=self.render)
         menu.tk_popup(event.x_root, event.y_root)
+
+    def lock_screen(self):
+        try:
+            subprocess.Popen(["dm-tool", "lock"])
+        except OSError as exc:
+            messagebox.showerror("Lock screen", str(exc), parent=self.root)
+
+    def sign_out(self):
+        try:
+            subprocess.Popen(["dm-tool", "switch-to-greeter"])
+        except OSError as exc:
+            messagebox.showerror("Sign out", str(exc), parent=self.root)
+
+    def power_action(self, action):
+        if not messagebox.askyesno("AitherOS", f"Are you sure you want to {action} the computer?", parent=self.root):
+            return
+        try:
+            subprocess.Popen(["pkexec", "systemctl", action])
+        except OSError as exc:
+            messagebox.showerror("AitherOS", str(exc), parent=self.root)
 
     def choose_wallpaper(self):
         source = filedialog.askopenfilename(
