@@ -24,37 +24,15 @@ def current():
         value = config.read_text(encoding="utf-8").strip()
         if value in ("light", "dark"):
             return value
-    try:
-        theme = subprocess.check_output(
-            ["xfconf-query", "-c", "xsettings", "-p", "/Net/ThemeName"],
-            text=True, stderr=subprocess.DEVNULL,
-        ).lower()
-        return "dark" if "dark" in theme else "light"
-    except Exception:
-        return "light"
+    return "light"
 
 
 def apply(mode):
     config = pathlib.Path.home() / ".config/aither/theme"
     config.parent.mkdir(parents=True, exist_ok=True)
     config.write_text(mode + "\n", encoding="utf-8")
-    theme = "Adwaita-dark" if mode == "dark" else "Adwaita"
-    icon = "Papirus-Dark" if mode == "dark" else "Papirus"
-    for channel, prop, value in [
-        ("xsettings", "/Net/ThemeName", theme),
-        ("xsettings", "/Net/IconThemeName", icon),
-        ("xfwm4", "/general/theme", theme),
-    ]:
-        result = subprocess.run(
-            ["xfconf-query", "-c", channel, "-p", prop, "-s", value],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        )
-        if result.returncode:
-            subprocess.run(
-                ["xfconf-query", "-c", channel, "-p", prop,
-                 "--create", "--type", "string", "--set", value],
-                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-            )
+    # Aither Desktop reads this file and applies its own palette live.
+    # No XFCE settings daemon or xfconf channel is required.
 
 
 def accounts():
@@ -187,12 +165,12 @@ class Settings:
         grid = tk.Frame(system, bg=CARD)
         grid.pack(fill="x", padx=10, pady=10)
         options = [
-            ("Wi-Fi & Network", ["xfce4-terminal", "--execute", "nmtui"]),
-            ("Display", ["xfce4-display-settings"]),
-            ("Keyboard", ["xfce4-keyboard-settings"]),
-            ("Mouse & Touchpad", ["xfce4-mouse-settings"]),
-            ("Power", ["xfce4-power-manager-settings"]),
-            ("Task Manager", ["xfce4-taskmanager"]),
+            ("Wi-Fi & Network", ["xterm", "-e", "nmtui"]),
+            ("Display", ["arandr"]),
+            ("Keyboard", ["xterm", "-e", "setxkbmap", "-query"]),
+            ("Mouse & Touchpad", ["xterm", "-e", "xinput", "--list"]),
+            ("Power", ["xterm", "-e", "systemctl", "status", "logind"]),
+            ("Task Manager", ["xterm", "-e", "htop"]),
         ]
         for i, (label, command) in enumerate(options):
             tk.Button(
