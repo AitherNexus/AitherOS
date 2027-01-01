@@ -1,0 +1,5 @@
+[Desktop Entry]
+Name=Aither Login
+Comment=The Aither OS sign-in experience
+Exec=/usr/local/bin/aither-greeter
+Type=Application
