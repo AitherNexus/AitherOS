@@ -63,7 +63,7 @@ else
   git -C "$BOOT2DEB_DIR" pull --ff-only
 fi
 # Discard config edits from previous local builds; start from upstream generated-password defaults.
-git -C "$BOOT2DEB_DIR" restore --source=HEAD -- base.toml
+git -C "$BOOT2DEB_DIR" restore --source=HEAD -- base.toml boot-methods/depthcharge.toml crates/engine/src/image/ext4.rs
 
 # Add quiet graphical boot arguments to the upstream depthcharge boot-method layer.
 # Keep the stock 16 MiB C201 profile; never use the libreboot-only profile.
