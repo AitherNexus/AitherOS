@@ -469,7 +469,7 @@ class AitherDesktop:
             value = subprocess.check_output(["amixer", "get", "Master"], text=True,
                                             stderr=subprocess.DEVNULL, timeout=1.5)
             import re
-            match = re.findall(r"\\[(\\d{1,3})%\\]", value)
+            match = re.findall(r"\[(\d{1,3})%\]", value)
             return int(match[-1]) if match else 50
         except Exception:
             return 50
@@ -517,9 +517,9 @@ class AitherDesktop:
             if escaped:
                 current.append(char)
                 escaped = False
-            elif char == "\\\\":
+            elif char == "\\":
                 escaped = True
-            elif char == ":":
+            elif char == "\\":
                 fields.append("".join(current))
                 current = []
             else:
