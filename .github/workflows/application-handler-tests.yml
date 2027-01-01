@@ -14,6 +14,7 @@ on:
       - "overlay/usr/local/bin/aither-settings"
       - "overlay/etc/boot2deb/first-boot.d/30-aither-desktop"
       - "overlay/etc/lightdm/lightdm-gtk-greeter.conf"
+      - "overlay/etc/lightdm/users.conf"
       - "overlay/usr/share/pixmaps/aither-login.svg"
       - "overlay/usr/local/sbin/aither-create-account"
       - "overlay/usr/local/lib/aither/account_admin.py"
