@@ -86,6 +86,24 @@ if '"network-manager-gnome"' not in (root / "scripts/build-local.sh").read_text(
     raise AssertionError("Graphical NetworkManager tools are not included in the image")
 
 build_script = (root / "scripts/build-local.sh").read_text(encoding="utf-8")
+
+# Parse every embedded Python heredoc in the build script. Shell syntax checks alone
+# do not catch Python syntax errors inside these blocks.
+lines = build_script.splitlines()
+for index, line in enumerate(lines):
+    match = __import__("re").search(r"<<'([A-Za-z0-9_]+)'", line)
+    if not match:
+        continue
+    delimiter = match.group(1)
+    body = []
+    for candidate in lines[index + 1:]:
+        if candidate == delimiter:
+            break
+        body.append(candidate)
+    else:
+        raise AssertionError(f"Unterminated Python heredoc: {delimiter}")
+    ast.parse("\n".join(body), filename=f"build-local.sh:{delimiter}")
+
 if 'kernel_cmdline = "quiet splash vt.global_cursor_default=0"' not in build_script:
     raise AssertionError("The stock C201 boot profile is missing the graphical splash command line")
 if "asus-c201-libreboot" in build_script:
