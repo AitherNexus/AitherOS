@@ -46,7 +46,6 @@ class AitherDesktop:
         self.root.bind("<Escape>", self.clear_search)
         self.root.bind("<Control-k>", lambda _e: self.search.focus_set())
         self.root.bind("<Control-Alt-s>", lambda _e: self.open_app(APPS[1]))
-        self.root.bind("<Button-3>", self.context_menu)
         self.query = tk.StringVar()
         self.query.trace_add("write", lambda *_: self.render())
         self.search = tk.Entry(
@@ -225,10 +224,6 @@ class AitherDesktop:
                           tags=(f"tile-{index}",))
             c.tag_bind(f"tile-{index}", "<Button-1>",
                        lambda _e, selected=app: self.open_app(selected))
-            c.tag_bind(f"tile-{index}", "<Enter>",
-                       lambda _e, tag=f"tile-{index}": c.itemconfigure(tag, width=2))
-            c.tag_bind(f"tile-{index}", "<Leave>",
-                       lambda _e, tag=f"tile-{index}": c.itemconfigure(tag, width=1))
 
         # Small dock with only the five approved applications.
         dock_w = min(width-48, 600)
