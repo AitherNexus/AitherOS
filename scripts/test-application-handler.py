@@ -205,7 +205,10 @@ package_for_command = {
 build_source = (ROOT / "scripts/build-local.sh").read_text(encoding="utf-8")
 for app_name, _short, command in app_catalogue:
     executable = command[0]
-    if executable.startswith("/"):
+    if executable == "/usr/bin/python3" and len(command) > 1:
+        launcher_path = OVERLAY / command[1].lstrip("/")
+        require(launcher_path.is_file(), f"{app_name} Python launcher is missing: {command[1]}")
+    elif executable.startswith("/"):
         launcher_path = OVERLAY / executable.lstrip("/")
         require(launcher_path.is_file(), f"{app_name} launcher is missing: {executable}")
     else:
