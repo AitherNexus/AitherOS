@@ -9,6 +9,12 @@ on:
       - "overlay/usr/share/applications/aither-package-handler.desktop"
       - "overlay/etc/xdg/mimeapps.list"
       - "scripts/test-application-handler.py"
+      - "scripts/build-builtin-aither-apps.py"
+      - "apps/aither-ai/**"
+      - "overlay/usr/local/bin/aither-ai"
+      - "overlay/usr/local/bin/aither-home"
+      - "overlay/usr/local/bin/aither-voice"
+      - "overlay/etc/xdg/autostart/aither-voice.desktop"
       - ".github/workflows/application-handler-tests.yml"
   pull_request:
     paths:
