@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Aither Desktop
+Comment=The original AitherOS desktop session
+Exec=/usr/local/bin/aither-session
+TryExec=/usr/local/bin/aither-session
+Type=Application
+DesktopNames=Aither
