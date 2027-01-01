@@ -14,7 +14,7 @@ for name in directories:
 config = home / ".config/gtk-3.0"
 config.mkdir(parents=True, exist_ok=True)
 bookmarks = config / "bookmarks"
-defaults = [f"file://{home / name} {name}" for name in directories]
+defaults = [f"{(home / name).as_uri()} {name}" for name in directories]
 existing = bookmarks.read_text(encoding="utf-8").splitlines() if bookmarks.exists() else []
 for item in defaults:
     if item not in existing:
