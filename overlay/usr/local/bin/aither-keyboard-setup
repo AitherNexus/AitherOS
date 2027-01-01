@@ -19,15 +19,15 @@ cat > "$CONFIG" <<'EOF'
   XF86Scale
 
 # Brightness and sound
-"/usr/local/bin/aither-hardware-keys brightness-down"
+"/usr/bin/python3 /usr/local/bin/aither-hardware-keys brightness-down"
   XF86MonBrightnessDown
-"/usr/local/bin/aither-hardware-keys brightness-up"
+"/usr/bin/python3 /usr/local/bin/aither-hardware-keys brightness-up"
   XF86MonBrightnessUp
-"/usr/local/bin/aither-hardware-keys mute"
+"/usr/bin/python3 /usr/local/bin/aither-hardware-keys mute"
   XF86AudioMute
-"/usr/local/bin/aither-hardware-keys volume-down"
+"/usr/bin/python3 /usr/local/bin/aither-hardware-keys volume-down"
   XF86AudioLowerVolume
-"/usr/local/bin/aither-hardware-keys volume-up"
+"/usr/bin/python3 /usr/local/bin/aither-hardware-keys volume-up"
   XF86AudioRaiseVolume
 
 # Aither and common shortcuts
