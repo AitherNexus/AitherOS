@@ -340,7 +340,7 @@ class AitherDesktop:
 
         visible = [app for app in APPS if self.query.get().casefold() in app[0].casefold()]
         if not self.query.get().strip():
-            visible = APPS[:15]
+            visible = APPS
         columns = min(5, max(1, int((panel_w-60)//140)))
         tile_w = min(124, (panel_w-60-(columns-1)*14)//columns)
         rows = max(1, (len(visible) + columns - 1) // columns)
@@ -364,6 +364,7 @@ class AitherDesktop:
             draw_app_icon(c, tx+tile_w//2, icon_top+icon_size//2,
                           icon_size, name, colors)
             c.addtag_withtag(f"tile-{index}", "app-icon")
+            c.dtag("app-icon")
             c.create_text(tx+tile_w//2, ty+tile_h-13, text=name,
                           fill=colors["fg"], font=("Inter", 9, "bold"),
                           tags=(f"tile-{index}",))
