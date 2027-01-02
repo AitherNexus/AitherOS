@@ -87,18 +87,23 @@ PYKERNEL
 # the depthcharge postinst hook. This leaves a useful size breakdown in CI logs.
 SIZE_HOOK="$BOOT2DEB_DIR/socs/rk3288/overlay-pre/etc/initramfs/post-update.d/zz-aither-size-report"
 mkdir -p "$(dirname "$SIZE_HOOK")"
-cat > "$SIZE_HOOK" <<'SHSIZE'
-#!/bin/sh
+python3 - "$SIZE_HOOK" <<'PYSIZE'
+import pathlib, sys
+path = pathlib.Path(sys.argv[1])
+content = """#!/bin/sh
 set -eu
 kver="${1:-}"
 [ -n "$kver" ] || exit 0
 for file in "/boot/vmlinuz-$kver" "/boot/initrd.img-$kver"; do
     if [ -f "$file" ]; then
-        stat -c 'Aither C201 boot input: %n = %s bytes' "$file"
+        stat -c "Aither C201 boot input: %n = %s bytes" "$file"
     fi
 done
-SHSIZE
-chmod 0755 "$SIZE_HOOK"
+"""
+path.parent.mkdir(parents=True, exist_ok=True)
+path.write_text(content, encoding="utf-8")
+path.chmod(0o755)
+PYSIZE
 # The bootstrap account is only an unattended setup bridge. Keep its unique,
 # high-entropy generated password valid for boot automation; it is never shown to
 # the owner, and the account is locked when the first administrator is created.
