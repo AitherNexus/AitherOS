@@ -226,7 +226,7 @@ export PATH="$BIN_DIR:$PATH"
 command -v boot2deb >/dev/null || fail "boot2deb did not install correctly."
 
 log "Resolving the expanded desktop package set and refreshing the recipe lock"
-boot2deb --root "$BOOT2DEB_DIR" update "$RECIPE"
+boot2deb --root "$BOOT2DEB_DIR" update "$RECIPE" --kernel-ref v7.4
 log "Running build-host preflight"
 boot2deb --root "$BOOT2DEB_DIR" doctor "$RECIPE"
 log "Building the Debian ARMv7 base image"
