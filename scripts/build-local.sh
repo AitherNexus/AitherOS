@@ -63,26 +63,42 @@ else
   git -C "$BOOT2DEB_DIR" pull --ff-only
 fi
 # Discard config edits from previous local builds; start from upstream generated-password defaults.
-git -C "$BOOT2DEB_DIR" restore --source=HEAD -- base.toml boot-methods/depthcharge.toml crates/engine/src/image/ext4.rs
+git -C "$BOOT2DEB_DIR" restore --source=HEAD -- base.toml boot-methods/depthcharge.toml crates/engine/src/image/ext4.rs devices/asus-c201.toml
 
-# The stock C201PA firmware has a hard 16 MiB kernel-partition limit. Debian's
-# default initramfs compression is larger than necessary for this board, so set
-# XZ compression in the RK3288 pre-package overlay. This is applied before the
-# kernel package postinst generates initramfs and calls depthchargectl. The Debian
-# ARMMP kernel has CONFIG_RD_XZ enabled, so the kernel can unpack this at boot.
-log "Configuring compact XZ initramfs compression for the stock 16 MiB C201 boot slot"
-python3 - "$BOOT2DEB_DIR/socs/rk3288/overlay-pre/etc/initramfs-tools/conf.d/zz-aither-xz.conf" <<'PYXZ'
-import pathlib, sys
+# The stock C201PA firmware has a hard 16 MiB kernel-partition limit. The
+# generic Debian ARMMP kernel has grown beyond the stock slot, so build with the
+# RK3288-specific mainline kernel instead. It keeps the Veyron display, Wi-Fi,
+# audio and boot-storage drivers while disabling unrelated SoC families.
+log "Selecting the RK3288-specific mainline kernel for the stock 16 MiB C201 boot slot"
+python3 - "$BOOT2DEB_DIR/devices/asus-c201.toml" <<'PYKERNEL'
+import pathlib, re, sys
 path = pathlib.Path(sys.argv[1])
-path.parent.mkdir(parents=True, exist_ok=True)
-content = "COMPRESS=xz\nCOMPRESSLEVEL=6\n"
-path.write_text(content, encoding="utf-8")
-if path.read_text(encoding="utf-8") != content:
-    raise SystemExit("Could not verify the C201 initramfs compression configuration.")
-print(f"Installed {path}: XZ compression level 6.")
-PYXZ
-HWDB_HOOK="$BOOT2DEB_DIR/socs/rk3288/overlay-pre/etc/initramfs-tools/hooks/boot2deb-drop-hwdb"
-[[ -f "$HWDB_HOOK" ]] || fail "The RK3288 initramfs hwdb-pruning hook is missing; refusing an oversized image build."
+text = path.read_text(encoding="utf-8")
+if '"rk3288-mainline"' not in text:
+    raise SystemExit("The upstream C201 device definition does not offer rk3288-mainline.")
+updated, count = re.subn(r'(?m)^default_kernel\s*=\s*"debian-armmp"\s*$', 'default_kernel = "rk3288-mainline"', text, count=1)
+if count != 1:
+    raise SystemExit("Could not safely select the RK3288 mainline kernel for C201.")
+path.write_text(updated, encoding="utf-8")
+print("Selected rk3288-mainline; Broadcom firmware remains enabled (not the libre kernel).")
+PYKERNEL
+
+# Record kernel and initramfs sizes after initramfs-tools generates them, before
+# the depthcharge postinst hook. This leaves a useful size breakdown in CI logs.
+SIZE_HOOK="$BOOT2DEB_DIR/socs/rk3288/overlay-pre/etc/initramfs/post-update.d/zz-aither-size-report"
+mkdir -p "$(dirname "$SIZE_HOOK")"
+cat > "$SIZE_HOOK" <<'SHSIZE'
+#!/bin/sh
+set -eu
+kver="${1:-}"
+[ -n "$kver" ] || exit 0
+for file in "/boot/vmlinuz-$kver" "/boot/initrd.img-$kver"; do
+    if [ -f "$file" ]; then
+        stat -c 'Aither C201 boot input: %n = %s bytes' "$file"
+    fi
+done
+SHSIZE
+chmod 0755 "$SIZE_HOOK"
 # The bootstrap account is only an unattended setup bridge. Keep its unique,
 # high-entropy generated password valid for boot automation; it is never shown to
 # the owner, and the account is locked when the first administrator is created.
