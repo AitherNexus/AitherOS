@@ -225,6 +225,14 @@ cargo install --locked --path "$BOOT2DEB_DIR/crates/cli" --root "$TOOL_ROOT" --f
 export PATH="$BIN_DIR:$PATH"
 command -v boot2deb >/dev/null || fail "boot2deb did not install correctly."
 
+log "Preparing the upstream kernel patches checkout"
+PATCHES_DIR="$BUILD_DIR/patches"
+if [[ ! -d "$PATCHES_DIR/.git" ]]; then
+  git clone --depth 1 https://github.com/gregordinary/patches.git "$PATCHES_DIR"
+else
+  git -C "$PATCHES_DIR" pull --ff-only
+fi
+
 log "Resolving the expanded desktop package set and refreshing the recipe lock"
 boot2deb --root "$BOOT2DEB_DIR" update "$RECIPE" --kernel-ref v7.4
 log "Running build-host preflight"
