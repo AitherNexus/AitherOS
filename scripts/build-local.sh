@@ -75,7 +75,7 @@ python3 - "$BOOT2DEB_DIR/socs/rk3288/overlay-pre/etc/initramfs-tools/conf.d/zz-a
 import pathlib, sys
 path = pathlib.Path(sys.argv[1])
 path.parent.mkdir(parents=True, exist_ok=True)
-content = "COMPRESS=xz\\nCOMPRESSLEVEL=6\\n"
+content = "COMPRESS=xz\nCOMPRESSLEVEL=6\n"
 path.write_text(content, encoding="utf-8")
 if path.read_text(encoding="utf-8") != content:
     raise SystemExit("Could not verify the C201 initramfs compression configuration.")
